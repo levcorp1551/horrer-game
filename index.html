@@ -1,0 +1,2826 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>THE HOLLOW SHIFT — A Horror Survival Text Adventure</title>
+  <style>
+    :root{
+      --bg:#07090c;
+      --panel:#0d1016;
+      --panel2:#0a0c10;
+      --ink:#e7e7ea;
+      --muted:#a8abb6;
+      --muted2:#7c8090;
+      --red:#ff2b2b;
+      --red2:#b40f1f;
+      --accent:#ff3b3b;
+      --good:#37d67a;
+      --warn:#ffcc66;
+      --line:rgba(255,255,255,.08);
+      --shadow: 0 18px 40px rgba(0,0,0,.55);
+      --radius:18px;
+      --radius2:22px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family:var(--sans);
+      color:var(--ink);
+      background:
+        radial-gradient(1200px 800px at 20% 10%, rgba(255,40,40,.08), transparent 60%),
+        radial-gradient(1000px 700px at 80% 90%, rgba(255,40,40,.06), transparent 60%),
+        linear-gradient(180deg, #05060a, #07090c 35%, #05060a);
+      overflow-x:hidden;
+    }
+
+    /* Subtle film grain */
+    body::before{
+      content:"";
+      position:fixed; inset:0;
+      pointer-events:none;
+      background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.25'/%3E%3C/svg%3E");
+      mix-blend-mode:overlay;
+      opacity:.16;
+      animation:grain 9s steps(10) infinite;
+    }
+    @keyframes grain{
+      0%{transform:translate(0,0)}
+      10%{transform:translate(-2%,1%)}
+      20%{transform:translate(-3%,-1%)}
+      30%{transform:translate(1%,-2%)}
+      40%{transform:translate(2%,1%)}
+      50%{transform:translate(-1%,2%)}
+      60%{transform:translate(-2%,0)}
+      70%{transform:translate(3%,1%)}
+      80%{transform:translate(2%,-2%)}
+      90%{transform:translate(-1%,-1%)}
+      100%{transform:translate(0,0)}
+    }
+
+    .app{
+      min-height:100%;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:18px;
+    }
+
+    .frame{
+      width:min(1100px, 100%);
+      display:grid;
+      grid-template-columns: 360px 1fr;
+      gap:16px;
+      align-items:stretch;
+    }
+
+    @media (max-width: 920px){
+      .frame{grid-template-columns: 1fr}
+    }
+
+    .card{
+      background:linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02));
+      border:1px solid var(--line);
+      border-radius:var(--radius2);
+      box-shadow:var(--shadow);
+      overflow:hidden;
+      position:relative;
+    }
+
+    .card::after{
+      content:"";
+      position:absolute; inset:0;
+      background: radial-gradient(700px 280px at 30% 0%, rgba(255,50,50,.08), transparent 55%);
+      pointer-events:none;
+      opacity:.7;
+    }
+
+    .sidebar{
+      padding:14px 14px 12px;
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+      position:relative;
+      z-index:1;
+    }
+
+    .brand{
+      padding:14px 14px 12px;
+      border-radius:16px;
+      background:linear-gradient(180deg, rgba(0,0,0,.35), rgba(0,0,0,.15));
+      border:1px solid rgba(255,255,255,.08);
+    }
+    .title{
+      font-weight:900;
+      letter-spacing:.08em;
+      font-size:14px;
+      color:#f1f1f6;
+      text-transform:uppercase;
+      display:flex;
+      align-items:center;
+      gap:10px;
+    }
+    .sigil{
+      width:18px; height:18px;
+      border-radius:6px;
+      background:
+        radial-gradient(circle at 30% 30%, rgba(255,255,255,.15), transparent 50%),
+        linear-gradient(135deg, rgba(255,45,45,.9), rgba(120,0,0,.8));
+      box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 10px 30px rgba(255,30,30,.18);
+      position:relative;
+    }
+    .sigil::after{
+      content:"";
+      position:absolute; inset:4px;
+      border-radius:4px;
+      border:1px solid rgba(0,0,0,.45);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.06);
+    }
+    .subtitle{
+      margin-top:6px;
+      font-size:12px;
+      color:var(--muted);
+      line-height:1.35;
+    }
+
+    .stats{
+      display:grid;
+      grid-template-columns:1fr;
+      gap:10px;
+      padding:12px;
+      border-radius:16px;
+      background:linear-gradient(180deg, rgba(0,0,0,.25), rgba(0,0,0,.12));
+      border:1px solid rgba(255,255,255,.08);
+    }
+
+    .statRow{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      font-size:12px;
+      color:var(--muted);
+    }
+    .statRow strong{
+      color:var(--ink);
+      font-weight:800;
+      letter-spacing:.02em;
+    }
+
+    .bars{
+      display:grid;
+      gap:10px;
+    }
+
+    .bar{
+      display:grid;
+      gap:6px;
+    }
+    .barLabel{
+      display:flex;
+      justify-content:space-between;
+      font-size:12px;
+      color:var(--muted);
+    }
+    .meter{
+      height:12px;
+      border-radius:999px;
+      background:rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.08);
+      overflow:hidden;
+      position:relative;
+    }
+    .fill{
+      height:100%;
+      width:50%;
+      border-radius:999px;
+      background:linear-gradient(90deg, rgba(255,60,60,.95), rgba(255,60,60,.35));
+      box-shadow: 0 0 20px rgba(255,60,60,.18);
+      transition:width .35s ease;
+    }
+    .fill.health{background:linear-gradient(90deg, rgba(55,214,122,.95), rgba(55,214,122,.35)); box-shadow:0 0 20px rgba(55,214,122,.16);}
+    .fill.stamina{background:linear-gradient(90deg, rgba(255,204,102,.95), rgba(255,204,102,.35)); box-shadow:0 0 20px rgba(255,204,102,.12);}
+    .fill.fear{background:linear-gradient(90deg, rgba(255,60,60,.95), rgba(180,15,31,.35)); box-shadow:0 0 22px rgba(255,60,60,.18);}
+
+    .inventory{
+      padding:12px;
+      border-radius:16px;
+      background:linear-gradient(180deg, rgba(0,0,0,.25), rgba(0,0,0,.12));
+      border:1px solid rgba(255,255,255,.08);
+    }
+    .invTitle{
+      font-weight:900;
+      font-size:12px;
+      letter-spacing:.08em;
+      color:#f1f1f6;
+      text-transform:uppercase;
+      margin-bottom:10px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+    }
+    .invList{
+      list-style:none;
+      padding:0;
+      margin:0;
+      display:grid;
+      gap:8px;
+      font-size:12px;
+      color:var(--muted);
+    }
+    .invItem{
+      padding:10px 10px;
+      border-radius:14px;
+      border:1px solid rgba(255,255,255,.07);
+      background:rgba(0,0,0,.2);
+      display:flex;
+      justify-content:space-between;
+      gap:10px;
+      align-items:center;
+    }
+    .tag{
+      font-family:var(--mono);
+      font-size:11px;
+      color:#ffd1d1;
+      background:rgba(255,60,60,.08);
+      border:1px solid rgba(255,60,60,.18);
+      padding:2px 8px;
+      border-radius:999px;
+      white-space:nowrap;
+    }
+
+    .controls{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      padding:12px;
+      border-radius:16px;
+      background:linear-gradient(180deg, rgba(0,0,0,.25), rgba(0,0,0,.12));
+      border:1px solid rgba(255,255,255,.08);
+    }
+
+    button{
+      border:0;
+      font:inherit;
+      color:inherit;
+      cursor:pointer;
+    }
+
+    .btn{
+      padding:12px 12px;
+      border-radius:14px;
+      background:rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.12);
+      color:var(--ink);
+      font-weight:800;
+      letter-spacing:.02em;
+      transition: transform .08s ease, background .18s ease, border-color .18s ease;
+      user-select:none;
+    }
+    .btn:hover{background:rgba(255,255,255,.09); border-color:rgba(255,255,255,.18)}
+    .btn:active{transform:translateY(1px)}
+    .btn.primary{
+      background:linear-gradient(135deg, rgba(255,60,60,.85), rgba(180,15,31,.65));
+      border:1px solid rgba(255,60,60,.35);
+      box-shadow:0 14px 30px rgba(255,40,40,.12);
+    }
+    .btn.primary:hover{filter:brightness(1.03)}
+    .btn.danger{
+      background:rgba(255,60,60,.12);
+      border:1px solid rgba(255,60,60,.24);
+      color:#ffd9d9;
+    }
+    .btn.ghost{
+      background:transparent;
+      border:1px dashed rgba(255,255,255,.18);
+      color:var(--muted);
+      font-weight:800;
+    }
+    .btn.small{padding:10px 10px; font-size:12px}
+    .btn.full{width:100%}
+
+    .main{
+      display:flex;
+      flex-direction:column;
+      height: min(78vh, 760px);
+      min-height: 560px;
+    }
+    @media (max-width: 920px){
+      .main{height: min(72vh, 740px); min-height: 560px;}
+    }
+
+    .topbar{
+      padding:14px 16px;
+      border-bottom:1px solid rgba(255,255,255,.08);
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      position:relative;
+      z-index:1;
+      background:linear-gradient(180deg, rgba(0,0,0,.35), rgba(0,0,0,.18));
+    }
+    .now{
+      display:flex;
+      flex-direction:column;
+      gap:2px;
+    }
+    .loc{
+      font-weight:900;
+      letter-spacing:.06em;
+      text-transform:uppercase;
+      font-size:12px;
+      color:#f1f1f6;
+    }
+    .time{
+      font-family:var(--mono);
+      font-size:12px;
+      color:var(--muted);
+    }
+    .threat{
+      font-family:var(--mono);
+      font-size:12px;
+      padding:6px 10px;
+      border-radius:999px;
+      border:1px solid rgba(255,60,60,.18);
+      background:rgba(255,60,60,.08);
+      color:#ffd1d1;
+      display:flex;
+      align-items:center;
+      gap:8px;
+      white-space:nowrap;
+    }
+    .pulse{
+      width:8px; height:8px;
+      border-radius:999px;
+      background:var(--red);
+      box-shadow:0 0 0 0 rgba(255,60,60,.35);
+      animation:pulse 1.6s infinite;
+    }
+    @keyframes pulse{
+      0%{box-shadow:0 0 0 0 rgba(255,60,60,.35)}
+      70%{box-shadow:0 0 0 10px rgba(255,60,60,0)}
+      100%{box-shadow:0 0 0 0 rgba(255,60,60,0)}
+    }
+
+    .log{
+      flex:1;
+      overflow:auto;
+      padding:14px 16px 18px;
+      scroll-behavior:smooth;
+      position:relative;
+      z-index:1;
+    }
+
+    .entry{
+      margin:0 0 12px;
+      display:flex;
+      gap:10px;
+      align-items:flex-start;
+      opacity:0;
+      transform: translateY(8px);
+      animation: enter .35s ease forwards;
+    }
+    @keyframes enter{
+      to{opacity:1; transform:translateY(0)}
+    }
+
+    .avatar{
+      width:32px; height:32px;
+      border-radius:12px;
+      border:1px solid rgba(255,255,255,.12);
+      background:linear-gradient(180deg, rgba(255,255,255,.06), rgba(0,0,0,.25));
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-family:var(--mono);
+      font-size:12px;
+      color:var(--muted);
+      flex:0 0 auto;
+      position:relative;
+      overflow:hidden;
+    }
+    .avatar.narr{color:#ffd1d1; border-color:rgba(255,60,60,.18); background:rgba(255,60,60,.06)}
+    .avatar.you{color:#d7ffe7; border-color:rgba(55,214,122,.18); background:rgba(55,214,122,.06)}
+    .avatar.sys{color:#cfe3ff; border-color:rgba(120,160,255,.18); background:rgba(120,160,255,.06)}
+
+    .bubble{
+      max-width: 820px;
+      padding:12px 12px;
+      border-radius:16px;
+      border:1px solid rgba(255,255,255,.10);
+      background:rgba(0,0,0,.22);
+      line-height:1.55;
+      font-size:14px;
+      color:var(--ink);
+      box-shadow: 0 10px 30px rgba(0,0,0,.25);
+      position:relative;
+    }
+    .bubble.narr{border-color:rgba(255,60,60,.14); background:rgba(255,60,60,.05)}
+    .bubble.you{border-color:rgba(55,214,122,.14); background:rgba(55,214,122,.05)}
+    .bubble.sys{border-color:rgba(120,160,255,.14); background:rgba(120,160,255,.05); color:#eaf1ff}
+
+    .bubble .meta{
+      margin-top:8px;
+      font-family:var(--mono);
+      font-size:12px;
+      color:var(--muted);
+      display:flex;
+      flex-wrap:wrap;
+      gap:8px;
+    }
+    .pill{
+      padding:2px 8px;
+      border-radius:999px;
+      border:1px solid rgba(255,255,255,.12);
+      background:rgba(255,255,255,.05);
+      color:var(--muted);
+    }
+    .pill.good{border-color:rgba(55,214,122,.20); background:rgba(55,214,122,.08); color:#c8ffe0}
+    .pill.bad{border-color:rgba(255,60,60,.20); background:rgba(255,60,60,.08); color:#ffd1d1}
+    .pill.warn{border-color:rgba(255,204,102,.20); background:rgba(255,204,102,.08); color:#ffe8bf}
+
+    .choices{
+      padding:14px 16px 16px;
+      border-top:1px solid rgba(255,255,255,.08);
+      display:grid;
+      gap:10px;
+      position:relative;
+      z-index:1;
+      background:linear-gradient(180deg, rgba(0,0,0,.10), rgba(0,0,0,.30));
+    }
+
+    .choiceGrid{
+      display:grid;
+      grid-template-columns:1fr;
+      gap:10px;
+    }
+
+    .choiceBtn{
+      width:100%;
+      text-align:left;
+      padding:14px 14px;
+      border-radius:16px;
+      border:1px solid rgba(255,255,255,.12);
+      background:rgba(255,255,255,.06);
+      transition: transform .08s ease, background .18s ease, border-color .18s ease;
+      display:flex;
+      gap:12px;
+      align-items:flex-start;
+    }
+    .choiceBtn:hover{background:rgba(255,255,255,.09); border-color:rgba(255,255,255,.18)}
+    .choiceBtn:active{transform:translateY(1px)}
+    .choiceNum{
+      width:26px; height:26px;
+      border-radius:10px;
+      border:1px solid rgba(255,255,255,.14);
+      background:rgba(0,0,0,.18);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-family:var(--mono);
+      font-size:12px;
+      color:var(--muted);
+      flex:0 0 auto;
+      margin-top:1px;
+    }
+    .choiceText{
+      display:flex;
+      flex-direction:column;
+      gap:2px;
+      flex:1;
+      min-width:0;
+    }
+    .choiceTitle{
+      font-weight:900;
+      letter-spacing:.01em;
+      color:#f1f1f6;
+      font-size:14px;
+      line-height:1.25;
+    }
+    .choiceHint{
+      font-size:12px;
+      color:var(--muted);
+      line-height:1.35;
+    }
+
+    .doElse{
+      display:grid;
+      grid-template-columns: 1fr auto;
+      gap:10px;
+      margin-top:2px;
+    }
+    .input{
+      width:100%;
+      padding:14px 14px;
+      border-radius:16px;
+      border:1px solid rgba(255,255,255,.12);
+      background:rgba(0,0,0,.22);
+      color:var(--ink);
+      outline:none;
+      font-size:14px;
+    }
+    .input::placeholder{color:rgba(255,255,255,.35)}
+    .input:focus{
+      border-color:rgba(255,60,60,.26);
+      box-shadow:0 0 0 4px rgba(255,60,60,.10);
+    }
+
+    /* Start screen modal */
+    .overlay{
+      position:fixed; inset:0;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:18px;
+      background:
+        radial-gradient(900px 600px at 50% 40%, rgba(255,60,60,.10), rgba(0,0,0,.75) 55%),
+        rgba(0,0,0,.75);
+      z-index:999;
+    }
+    .modal{
+      width:min(720px, 100%);
+      border-radius:24px;
+      border:1px solid rgba(255,255,255,.12);
+      background:linear-gradient(180deg, rgba(0,0,0,.55), rgba(0,0,0,.30));
+      box-shadow: 0 28px 80px rgba(0,0,0,.65);
+      overflow:hidden;
+      position:relative;
+    }
+    .modal::before{
+      content:"";
+      position:absolute; inset:-2px;
+      background: radial-gradient(800px 240px at 20% 0%, rgba(255,60,60,.22), transparent 55%);
+      pointer-events:none;
+      opacity:.9;
+    }
+    .modalInner{
+      position:relative;
+      z-index:1;
+      padding:18px 18px 16px;
+    }
+    .hero{
+      display:flex;
+      gap:14px;
+      align-items:flex-start;
+    }
+    .heroMark{
+      width:52px; height:52px;
+      border-radius:18px;
+      background:
+        radial-gradient(circle at 30% 30%, rgba(255,255,255,.15), transparent 50%),
+        linear-gradient(135deg, rgba(255,60,60,.92), rgba(120,0,0,.75));
+      border:1px solid rgba(255,255,255,.12);
+      box-shadow:0 18px 40px rgba(255,40,40,.18);
+      position:relative;
+      flex:0 0 auto;
+    }
+    .heroMark::after{
+      content:"";
+      position:absolute; inset:12px;
+      border-radius:12px;
+      border:1px solid rgba(0,0,0,.55);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.06);
+    }
+    .heroText h1{
+      margin:0;
+      font-size:22px;
+      letter-spacing:.08em;
+      text-transform:uppercase;
+      font-weight:1000;
+    }
+    .heroText p{
+      margin:8px 0 0;
+      color:var(--muted);
+      line-height:1.5;
+      font-size:13px;
+    }
+    .form{
+      margin-top:14px;
+      display:grid;
+      gap:10px;
+    }
+    .row{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:10px;
+    }
+    @media (max-width: 640px){
+      .row{grid-template-columns:1fr}
+    }
+    .label{
+      font-size:12px;
+      color:var(--muted);
+      margin-bottom:6px;
+      letter-spacing:.04em;
+      text-transform:uppercase;
+      font-weight:900;
+    }
+    .field{
+      display:grid;
+      gap:6px;
+    }
+    .select{
+      width:100%;
+      padding:14px 14px;
+      border-radius:16px;
+      border:1px solid rgba(255,255,255,.12);
+      background:rgba(0,0,0,.22);
+      color:var(--ink);
+      outline:none;
+      font-size:14px;
+      appearance:none;
+      -webkit-appearance:none;
+    }
+    .select:focus{
+      border-color:rgba(255,60,60,.26);
+      box-shadow:0 0 0 4px rgba(255,60,60,.10);
+    }
+    .modalActions{
+      margin-top:12px;
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+    .fineprint{
+      margin-top:12px;
+      font-size:12px;
+      color:rgba(255,255,255,.45);
+      line-height:1.45;
+    }
+
+    /* End screen */
+    .endBanner{
+      border:1px solid rgba(255,255,255,.10);
+      background:rgba(0,0,0,.26);
+      padding:14px 14px;
+      border-radius:18px;
+      margin-top:6px;
+    }
+    .endBanner h2{
+      margin:0;
+      font-size:16px;
+      letter-spacing:.08em;
+      text-transform:uppercase;
+    }
+    .endBanner p{
+      margin:8px 0 0;
+      color:var(--muted);
+      line-height:1.55;
+      font-size:13px;
+    }
+
+    .kbd{
+      font-family:var(--mono);
+      font-size:12px;
+      padding:2px 7px;
+      border-radius:8px;
+      border:1px solid rgba(255,255,255,.14);
+      background:rgba(255,255,255,.06);
+      color:var(--muted);
+      white-space:nowrap;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+    <div class="frame">
+      <!-- Sidebar -->
+      <aside class="card">
+        <div class="sidebar">
+          <div class="brand">
+            <div class="title"><span class="sigil"></span> THE HOLLOW SHIFT</div>
+            <div class="subtitle">
+              A horror survival interactive fiction.<br/>
+              Choose carefully. The dark remembers.
+            </div>
+          </div>
+
+          <div class="stats">
+            <div class="statRow">
+              <span>Player</span>
+              <strong id="uiPlayer">—</strong>
+            </div>
+            <div class="statRow">
+              <span>Location</span>
+              <strong id="uiLocation">—</strong>
+            </div>
+            <div class="statRow">
+              <span>Time</span>
+              <strong id="uiTime" style="font-family:var(--mono);">—</strong>
+            </div>
+
+            <div class="bars">
+              <div class="bar">
+                <div class="barLabel"><span>Health</span><span id="uiHealthText" class="kbd">—</span></div>
+                <div class="meter"><div class="fill health" id="uiHealthFill"></div></div>
+              </div>
+              <div class="bar">
+                <div class="barLabel"><span>Stamina</span><span id="uiStaminaText" class="kbd">—</span></div>
+                <div class="meter"><div class="fill stamina" id="uiStaminaFill"></div></div>
+              </div>
+              <div class="bar">
+                <div class="barLabel"><span>Fear</span><span id="uiFearText" class="kbd">—</span></div>
+                <div class="meter"><div class="fill fear" id="uiFearFill"></div></div>
+              </div>
+            </div>
+
+            <div class="statRow">
+              <span>Stalking Threat</span>
+              <strong id="uiThreat">—</strong>
+            </div>
+          </div>
+
+          <div class="inventory">
+            <div class="invTitle">
+              <span>Inventory</span>
+              <span class="tag" id="uiInvCount">0 items</span>
+            </div>
+            <ul class="invList" id="uiInventory"></ul>
+          </div>
+
+          <div class="controls">
+            <button class="btn small" id="btnSave">Save</button>
+            <button class="btn small" id="btnLoad">Load</button>
+            <button class="btn small ghost" id="btnMute">Sound: ON</button>
+            <button class="btn small danger" id="btnRestart">Restart</button>
+          </div>
+
+          <div class="subtitle" style="padding:0 2px;">
+            Tip: Use <span class="kbd">Do something else…</span> for custom actions.
+          </div>
+        </div>
+      </aside>
+
+      <!-- Main -->
+      <main class="card main">
+        <div class="topbar">
+          <div class="now">
+            <div class="loc" id="uiLocTop">—</div>
+            <div class="time" id="uiTimeTop">—</div>
+          </div>
+          <div class="threat" title="The closer it gets, the worse it becomes.">
+            <span class="pulse"></span>
+            <span id="uiThreatLabel">Threat: —</span>
+          </div>
+        </div>
+
+        <div class="log" id="log"></div>
+
+        <div class="choices">
+          <div class="choiceGrid" id="choiceGrid"></div>
+
+          <div class="doElse">
+            <input class="input" id="customInput" placeholder="Do something else… (type a custom action)" maxlength="120" />
+            <button class="btn primary" id="customBtn">Do it</button>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Start screen -->
+  <div class="overlay" id="startOverlay">
+    <div class="modal">
+      <div class="modalInner">
+        <div class="hero">
+          <div class="heroMark"></div>
+          <div class="heroText">
+            <h1>THE HOLLOW SHIFT</h1>
+            <p>
+              Midnight. A derelict facility. A sound that doesn't belong to the building.
+              You are not alone — and the thing that follows you learns.
+            </p>
+          </div>
+        </div>
+
+        <div class="form">
+          <div class="row">
+            <div class="field">
+              <div class="label">Your name</div>
+              <input class="input" id="startName" placeholder="e.g., Alex" maxlength="24" />
+            </div>
+            <div class="field">
+              <div class="label">Choose 1 fear</div>
+              <select class="select" id="startFear">
+                <option value="darkness">Darkness</option>
+                <option value="tight spaces">Tight spaces</option>
+                <option value="being watched">Being watched</option>
+                <option value="deep water">Deep water</option>
+                <option value="silence">Silence</option>
+                <option value="mirrors">Mirrors</option>
+                <option value="blood">Blood</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="modalActions">
+            <button class="btn primary" id="btnStart">Start Game</button>
+            <button class="btn" id="btnStartLoad">Load Save</button>
+          </div>
+
+          <div class="fineprint">
+            This is a suspense-driven horror story (no cheap jumpscares). Your choices affect outcomes.
+            Risky actions use dice rolls. Keep Health and Stamina up — keep Fear down.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /***********************************************************************
+     * THE HOLLOW SHIFT — single-file interactive fiction
+     * No external assets. All sound generated via Web Audio API.
+     * Story design: branching, 3 choices per turn + custom action.
+     ***********************************************************************/
+
+    // ---------- Utilities ----------
+    const $ = (sel) => document.querySelector(sel);
+    const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+    const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+    const nowId = () => Math.random().toString(16).slice(2) + Date.now().toString(16);
+    const fmtTime = (minutesFromMidnight) => {
+      let m = ((minutesFromMidnight % (24*60)) + (24*60)) % (24*60);
+      let hh = Math.floor(m/60);
+      let mm = m % 60;
+      const ampm = hh >= 12 ? "PM" : "AM";
+      let h12 = hh % 12; if (h12 === 0) h12 = 12;
+      return `${h12}:${String(mm).padStart(2,"0")} ${ampm}`;
+    };
+
+    // ---------- Web Audio (no external files) ----------
+    const Audio = (() => {
+      let ctx = null;
+      let master = null;
+      let muted = false;
+      let ambienceNode = null;
+      let heartbeatNode = null;
+
+      function ensure(){
+        if (ctx) return;
+        ctx = new (window.AudioContext || window.webkitAudioContext)();
+        master = ctx.createGain();
+        master.gain.value = 0.65;
+        master.connect(ctx.destination);
+      }
+
+      function setMuted(v){
+        muted = !!v;
+        if (!ctx) return;
+        master.gain.setTargetAtTime(muted ? 0 : 0.65, ctx.currentTime, 0.02);
+      }
+
+      function click(){
+        try{
+          ensure();
+          if (ctx.state === "suspended") ctx.resume();
+          const o = ctx.createOscillator();
+          const g = ctx.createGain();
+          o.type = "triangle";
+          o.frequency.setValueAtTime(420, ctx.currentTime);
+          o.frequency.exponentialRampToValueAtTime(180, ctx.currentTime + 0.05);
+          g.gain.setValueAtTime(0.0001, ctx.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.08, ctx.currentTime + 0.01);
+          g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.08);
+          o.connect(g); g.connect(master);
+          o.start(); o.stop(ctx.currentTime + 0.09);
+        }catch(e){}
+      }
+
+      function noiseBurst(duration=0.25, intensity=0.35){
+        try{
+          ensure();
+          const bufferSize = Math.floor(ctx.sampleRate * duration);
+          const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for(let i=0;i<bufferSize;i++){
+            data[i] = (Math.random()*2-1) * (1 - i/bufferSize);
+          }
+          const src = ctx.createBufferSource();
+          src.buffer = buffer;
+          const filter = ctx.createBiquadFilter();
+          filter.type = "highpass";
+          filter.frequency.value = 700;
+          const g = ctx.createGain();
+          g.gain.value = intensity;
+          src.connect(filter); filter.connect(g); g.connect(master);
+          src.start();
+        }catch(e){}
+      }
+
+      function footsteps(){
+        // soft thumps
+        try{
+          ensure();
+          const t = ctx.currentTime;
+          for(let i=0;i<3;i++){
+            const o = ctx.createOscillator();
+            const g = ctx.createGain();
+            o.type = "sine";
+            o.frequency.setValueAtTime(90 + i*7, t + i*0.14);
+            g.gain.setValueAtTime(0.0001, t + i*0.14);
+            g.gain.exponentialRampToValueAtTime(0.10, t + i*0.14 + 0.01);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + i*0.14 + 0.11);
+            const f = ctx.createBiquadFilter();
+            f.type = "lowpass";
+            f.frequency.value = 240;
+            o.connect(f); f.connect(g); g.connect(master);
+            o.start(t + i*0.14);
+            o.stop(t + i*0.14 + 0.12);
+          }
+        }catch(e){}
+      }
+
+      function doorCreak(){
+        // downward sweep + noise
+        try{
+          ensure();
+          const t = ctx.currentTime;
+          const o = ctx.createOscillator();
+          const g = ctx.createGain();
+          const f = ctx.createBiquadFilter();
+          o.type = "sawtooth";
+          o.frequency.setValueAtTime(240, t);
+          o.frequency.exponentialRampToValueAtTime(70, t + 0.8);
+          f.type = "bandpass";
+          f.frequency.setValueAtTime(520, t);
+          f.Q.value = 6;
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.exponentialRampToValueAtTime(0.12, t + 0.05);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.85);
+          o.connect(f); f.connect(g); g.connect(master);
+          o.start(t); o.stop(t + 0.9);
+          noiseBurst(0.35, 0.18);
+        }catch(e){}
+      }
+
+      function staticHit(){
+        noiseBurst(0.22, 0.35);
+      }
+
+      function startAmbience(){
+        try{
+          ensure();
+          if (ambienceNode) return;
+          // low rumble + slow filtered noise
+          const g = ctx.createGain();
+          g.gain.value = 0.06;
+
+          const o = ctx.createOscillator();
+          o.type = "sine";
+          o.frequency.value = 38;
+
+          const o2 = ctx.createOscillator();
+          o2.type = "triangle";
+          o2.frequency.value = 52;
+
+          const lfo = ctx.createOscillator();
+          lfo.type = "sine";
+          lfo.frequency.value = 0.08;
+
+          const lfoGain = ctx.createGain();
+          lfoGain.gain.value = 18;
+
+          lfo.connect(lfoGain);
+          lfoGain.connect(o2.frequency);
+
+          const filter = ctx.createBiquadFilter();
+          filter.type = "lowpass";
+          filter.frequency.value = 220;
+
+          o.connect(filter);
+          o2.connect(filter);
+          filter.connect(g);
+          g.connect(master);
+
+          o.start();
+          o2.start();
+          lfo.start();
+
+          ambienceNode = {g,o,o2,lfo,filter};
+        }catch(e){}
+      }
+
+      function setHeartbeatIntensity(level01){
+        try{
+          ensure();
+          const lvl = clamp(level01, 0, 1);
+          if (!heartbeatNode){
+            // build heartbeat: periodic thumps using an oscillator burst
+            const g = ctx.createGain();
+            g.gain.value = 0.0;
+            g.connect(master);
+
+            const o = ctx.createOscillator();
+            o.type = "sine";
+            o.frequency.value = 70;
+
+            const f = ctx.createBiquadFilter();
+            f.type = "lowpass";
+            f.frequency.value = 180;
+
+            o.connect(f);
+            f.connect(g);
+            o.start();
+
+            heartbeatNode = {g,o,f, timer:null, rate:1.2};
+          }
+          heartbeatNode.g.gain.setTargetAtTime(0.02 + lvl*0.18, ctx.currentTime, 0.06);
+          heartbeatNode.rate = 1.4 - lvl*0.65; // higher fear -> faster beats
+
+          if (!heartbeatNode.timer){
+            const beat = () => {
+              if (!ctx || !heartbeatNode) return;
+              const t = ctx.currentTime;
+              // lub-dub
+              const g = heartbeatNode.g;
+              g.gain.cancelScheduledValues(t);
+              const base = 0.02 + lvl*0.18;
+              g.gain.setValueAtTime(base*0.2, t);
+              g.gain.exponentialRampToValueAtTime(base*1.0, t + 0.02);
+              g.gain.exponentialRampToValueAtTime(base*0.25, t + 0.10);
+
+              g.gain.setValueAtTime(base*0.2, t + 0.14);
+              g.gain.exponentialRampToValueAtTime(base*0.85, t + 0.16);
+              g.gain.exponentialRampToValueAtTime(base*0.2, t + 0.28);
+
+              heartbeatNode.timer = setTimeout(beat, heartbeatNode.rate*1000);
+            };
+            beat();
+          }
+        }catch(e){}
+      }
+
+      function stopAll(){
+        try{
+          if (heartbeatNode?.timer) clearTimeout(heartbeatNode.timer);
+          heartbeatNode = null;
+          ambienceNode = null;
+          if (ctx){
+            ctx.close();
+          }
+        }catch(e){}
+        ctx = null;
+        master = null;
+      }
+
+      return {
+        ensure, click, footsteps, doorCreak, staticHit, startAmbience, setHeartbeatIntensity, setMuted, stopAll
+      };
+    })();
+
+    // ---------- Game State ----------
+    const SAVE_KEY = "HOLLOW_SHIFT_SAVE_V1";
+
+    const Game = {
+      state: null,
+      ended: false,
+
+      newGame(playerName, fear){
+        this.ended = false;
+        const startTime = 23*60 + 43; // 11:43 PM
+        this.state = {
+          version: 1,
+          seed: nowId(),
+          player: {
+            name: playerName || "Unnamed",
+            fear: fear || "darkness"
+          },
+          stats: {
+            health: 100,
+            stamina: 85,
+            fear: 12
+          },
+          time: startTime,
+          location: "Forest Road",
+          threat: {
+            distance: 8, // 0..10 (0 = caught)
+            awareness: 2, // 0..10
+            // "The Stalker" grows stronger as fear rises
+          },
+          flags: {
+            introDone:false,
+            powerRestored:false,
+            sawMirrorMessage:false,
+            gotBasementKey:false,
+            gotOfficeKey:false,
+            gotServiceKeys:false,
+            readNoteCount:0,
+            noteScraps:0,
+            generatorFueled:false,
+            metStalker:false,
+            usedBandage:false,
+            usedPainkillers:false,
+            flashlightOn:false,
+            foundSecretMark:false,
+            performedRitual:false,
+            escaped:false,
+            died:false
+          },
+          inv: {
+            flashlight: {name:"Flashlight", battery: 64, on:false},
+            lighter: {name:"Lighter"},
+            bandage: {name:"Bandage"},
+            painkillers: {name:"Painkillers"},
+            keys: {name:"Keys", list: []}, // keys list strings
+            noteScraps: {name:"Note scraps", count: 0}
+          },
+          log: [],
+          node: "intro",
+          turn: 0
+        };
+
+        // initial key none
+        this.state.inv.keys.list = [];
+        this.state.inv.noteScraps.count = 0;
+
+        this.clearUI();
+        this.addEntry("sys", "SYSTEM", "Your senses sharpen. Your breath sounds too loud.");
+        this.addEntry("narr", "NARRATOR", `You step out of your car into a cold that feels *intentional*. The forest presses in like a crowd that refuses to clap.`);
+        this.addEntry("narr", "NARRATOR", `Somewhere beyond the trees, the abandoned facility waits — a square of darkness against darker sky. The radio died ten minutes ago. Not silence… but a low hiss, like something trying to speak through teeth.`);
+        this.addEntry("narr", "NARRATOR", `You told yourself you came for answers. But fear is never a single thing. Tonight, it wears the face of <b>${escapeHtml(this.state.player.fear)}</b>.`);
+        this.addEntry("sys", "SYSTEM", `Tip: Risky actions roll a d20. Keep an eye on the Threat.`);
+        this.goto("intro");
+        this.render();
+      },
+
+      clearUI(){
+        $("#log").innerHTML = "";
+      },
+
+      save(){
+        try{
+          localStorage.setItem(SAVE_KEY, JSON.stringify(this.state));
+          this.addEntry("sys","SYSTEM","Saved.");
+          Audio.click();
+        }catch(e){
+          this.addEntry("sys","SYSTEM","Save failed (storage blocked).");
+        }
+        this.render();
+      },
+
+      load(){
+        try{
+          const raw = localStorage.getItem(SAVE_KEY);
+          if(!raw){
+            this.addEntry("sys","SYSTEM","No save found.");
+            this.render();
+            return false;
+          }
+          const data = JSON.parse(raw);
+          if(!data || !data.version){
+            this.addEntry("sys","SYSTEM","Save corrupted.");
+            this.render();
+            return false;
+          }
+          this.state = data;
+          this.ended = !!(this.state.flags?.died || this.state.flags?.escaped);
+          this.clearUI();
+          // restore log
+          for(const e of this.state.log){
+            this._appendEntry(e);
+          }
+          this.addEntry("sys","SYSTEM","Loaded.");
+          this.render();
+          Audio.click();
+          Audio.startAmbience();
+          return true;
+        }catch(e){
+          this.addEntry("sys","SYSTEM","Load failed.");
+          this.render();
+          return false;
+        }
+      },
+
+      restart(){
+        localStorage.removeItem(SAVE_KEY);
+        Audio.click();
+        Audio.stopAll();
+        showStartOverlay(true);
+      },
+
+      // ---------- Log ----------
+      addEntry(type, who, html, metaPills=[]){
+        const entry = {
+          id: nowId(),
+          type, who, html,
+          metaPills,
+          t: Date.now()
+        };
+        this.state.log.push(entry);
+        this._appendEntry(entry);
+        this.scrollLog();
+      },
+
+      _appendEntry(entry){
+        const log = $("#log");
+        const wrap = document.createElement("div");
+        wrap.className = "entry";
+
+        const av = document.createElement("div");
+        av.className = "avatar " + (entry.type==="you"?"you": entry.type==="sys"?"sys":"narr");
+        av.textContent = entry.type==="you" ? "YOU" : entry.type==="sys" ? "SYS" : "N";
+        wrap.appendChild(av);
+
+        const bubble = document.createElement("div");
+        bubble.className = "bubble " + (entry.type==="you"?"you": entry.type==="sys"?"sys":"narr");
+        bubble.innerHTML = entry.html;
+
+        if(entry.metaPills && entry.metaPills.length){
+          const meta = document.createElement("div");
+          meta.className = "meta";
+          for(const p of entry.metaPills){
+            const span = document.createElement("span");
+            span.className = "pill " + (p.kind || "");
+            span.textContent = p.text;
+            meta.appendChild(span);
+          }
+          bubble.appendChild(meta);
+        }
+
+        wrap.appendChild(bubble);
+        log.appendChild(wrap);
+      },
+
+      scrollLog(){
+        const log = $("#log");
+        requestAnimationFrame(() => {
+          log.scrollTop = log.scrollHeight;
+        });
+      },
+
+      // ---------- Dice ----------
+      rollD20(mod=0){
+        const roll = randInt(1,20);
+        return {roll, total: roll + mod};
+      },
+
+      // ---------- Stat Changes ----------
+      applyDelta(delta, reason=""){
+        const s = this.state.stats;
+        const before = {...s};
+
+        if(delta.health) s.health = clamp(s.health + delta.health, 0, 100);
+        if(delta.stamina) s.stamina = clamp(s.stamina + delta.stamina, 0, 100);
+        if(delta.fear) s.fear = clamp(s.fear + delta.fear, 0, 100);
+
+        // Flashlight battery drain if on
+        if(this.state.inv.flashlight?.on){
+          // drain small amount per turn
+          const drain = 2 + Math.floor(this.state.threat.awareness/3);
+          this.state.inv.flashlight.battery = clamp(this.state.inv.flashlight.battery - drain, 0, 100);
+          if(this.state.inv.flashlight.battery <= 0){
+            this.state.inv.flashlight.on = false;
+            this.addEntry("sys","SYSTEM","Your flashlight sputters… then dies.");
+            Audio.staticHit();
+          }
+        }
+
+        // Fear impacts threat subtly
+        const fear = s.fear;
+        const threat = this.state.threat;
+
+        // threat awareness rises with fear and loud actions (handled in actions too)
+        if(fear >= 65) threat.awareness = clamp(threat.awareness + 1, 0, 10);
+        if(fear >= 85) threat.distance = clamp(threat.distance - 1, 0, 10);
+
+        // heartbeat intensity
+        Audio.setHeartbeatIntensity(clamp((fear - 25)/75, 0, 1));
+
+        // death check
+        if(s.health <= 0){
+          this.die("Your body gives up before your will does.");
+        }
+
+        // add meta pills for changes
+        const pills = [];
+        if(s.health !== before.health) pills.push({kind: s.health>before.health?"good":"bad", text:`Health ${s.health>before.health?"+":"-"}${Math.abs(s.health-before.health)}`});
+        if(s.stamina !== before.stamina) pills.push({kind: s.stamina>before.stamina?"good":"warn", text:`Stamina ${s.stamina>before.stamina?"+":"-"}${Math.abs(s.stamina-before.stamina)}`});
+        if(s.fear !== before.fear) pills.push({kind: s.fear>before.fear?"bad":"good", text:`Fear ${s.fear>before.fear?"+":"-"}${Math.abs(s.fear-before.fear)}`});
+
+        if(pills.length && reason){
+          this.addEntry("sys","SYSTEM", reason, pills);
+        }
+
+        this.render();
+      },
+
+      advanceTime(mins){
+        this.state.time += mins;
+      },
+
+      // ---------- Inventory ----------
+      invList(){
+        const inv = this.state.inv;
+        const items = [];
+        if(inv.flashlight) items.push({key:"flashlight", label:`Flashlight`, detail:`Battery ${inv.flashlight.battery}%${inv.flashlight.on?" (ON)":""}`});
+        if(inv.lighter) items.push({key:"lighter", label:"Lighter", detail:""});
+        if(inv.bandage) items.push({key:"bandage", label:"Bandage", detail:"Heals wounds"});
+        if(inv.painkillers) items.push({key:"painkillers", label:"Painkillers", detail:"Stabilize & steady"});
+        if(inv.keys) items.push({key:"keys", label:"Keys", detail: inv.keys.list.length ? inv.keys.list.join(", ") : "None"});
+        if(inv.noteScraps) items.push({key:"noteScraps", label:"Note scraps", detail: `${inv.noteScraps.count}`});
+        return items;
+      },
+
+      hasKey(name){
+        return this.state.inv.keys.list.includes(name);
+      },
+      addKey(name){
+        if(!this.hasKey(name)){
+          this.state.inv.keys.list.push(name);
+          this.addEntry("sys","SYSTEM", `You acquired: <b>${escapeHtml(name)}</b>.`, [{kind:"good", text:"Key added"}]);
+        }
+      },
+      addNoteScrap(n=1){
+        this.state.inv.noteScraps.count += n;
+        this.state.flags.noteScraps = this.state.inv.noteScraps.count;
+        this.addEntry("sys","SYSTEM", `You pocket a note scrap.`, [{kind:"good", text:`Note scraps +${n}`}]);
+      },
+      removeItem(key){
+        if(this.state.inv[key]){
+          delete this.state.inv[key];
+        }
+      },
+
+      // ---------- Threat System ----------
+      threatTick(loud=false){
+        const th = this.state.threat;
+
+        // baseline: it gets closer over time
+        let approach = 0;
+
+        // if awareness high, distance closes faster
+        if(th.awareness >= 7) approach += 1;
+
+        // loud actions accelerate
+        if(loud) {
+          th.awareness = clamp(th.awareness + 2, 0, 10);
+          approach += 1;
+        } else {
+          // even quiet actions can raise awareness if fear high
+          if(this.state.stats.fear >= 70) th.awareness = clamp(th.awareness + 1, 0, 10);
+        }
+
+        // flashlight on makes you visible
+        if(this.state.inv.flashlight?.on) th.awareness = clamp(th.awareness + 1, 0, 10);
+
+        // approach chance
+        if(randInt(1,10) <= (2 + Math.floor(th.awareness/3))) approach += 1;
+
+        th.distance = clamp(th.distance - approach, 0, 10);
+
+        if(th.distance <= 0){
+          this.die("A presence arrives behind you — close enough to share your breath.");
+          return;
+        }
+
+        // atmospheric messages
+        if(th.distance <= 2 && !this.state.flags.metStalker){
+          this.state.flags.metStalker = true;
+          this.addEntry("narr","NARRATOR",
+            `Something shifts in the dark — not a sound, not a shape. A <i>decision</i> made somewhere behind you.<br/><br/>
+             The air turns colder, as if the building itself is trying to forget you exist.`);
+          Audio.footsteps();
+          this.applyDelta({fear:+10, stamina:-6}, "Your skin prickles with certainty: you are being hunted.");
+        } else if(th.distance <= 4 && randInt(1,4)===1){
+          this.addEntry("narr","NARRATOR",
+            `A soft <i>scrape</i> follows your last step — delayed by half a heartbeat, like an echo with intent.`);
+          Audio.footsteps();
+          this.applyDelta({fear:+4}, "The sound behind you is not your own.");
+        }
+      },
+
+      // ---------- Story Nodes ----------
+      goto(node){
+        this.state.node = node;
+        this.state.turn++;
+      },
+
+      // Core: always exactly 3 choices shown
+      getChoices(){
+        const s = this.state;
+        if(this.ended){
+          return [
+            {title:"Restart", hint:"Begin again.", act:()=>this.restart()},
+            {title:"Load Save", hint:"Return to your last saved moment.", act:()=>this.load()},
+            {title:"Stay in the dark", hint:"Do nothing. Listen.", act:()=>this.addEntry("narr","NARRATOR","The dark listens back.")}
+          ];
+        }
+
+        const node = s.node;
+
+        // Helper to build consistent choice objects
+        const C = (title, hint, act) => ({title, hint, act});
+
+        switch(node){
+          case "intro":
+            return [
+              C("Approach the facility gates", "The chain-link fence is half-collapsed. The building watches.", ()=>this.actApproachGates()),
+              C("Search your trunk for supplies", "A quick check could save your life.", ()=>this.actSearchTrunk()),
+              C("Call someone (even if it fails)", "Hearing a voice might steady you.", ()=>this.actCallSomeone())
+            ];
+
+          case "gates":
+            return [
+              C("Slip through the torn fence", "Quiet. Careful.", ()=>this.actEnterYard()),
+              C("Examine the warning sign", "Old paint. New meaning.", ()=>this.actReadSign()),
+              C("Circle the perimeter", "Look for another way in.", ()=>this.actPerimeter())
+            ];
+
+          case "yard":
+            return [
+              C("Head to the main entrance", "Wide doors, broken glass.", ()=>this.actMainEntrance()),
+              C("Try the service door", "A side door with a keypad.", ()=>this.actServiceDoor()),
+              C("Inspect the security booth", "A cramped room of dust and glass.", ()=>this.actSecurityBooth())
+            ];
+
+          case "lobby":
+            return [
+              C("Turn on your flashlight", "Visibility at a cost.", ()=>this.actToggleFlashlight(true)),
+              C("Search the reception desk", "Paperwork… and something else.", ()=>this.actReceptionSearch()),
+              C("Take the hallway toward 'OFFICES'", "The corridor swallows sound.", ()=>this.actToOffices())
+            ];
+
+          case "offices":
+            return [
+              C("Enter the Records Room", "Filing cabinets. A smell of damp ink.", ()=>this.actRecordsRoom()),
+              C("Open the Supervisor's Office", "A door with a brass nameplate.", ()=>this.actSupervisorOffice()),
+              C("Go downstairs to the basement door", "A stairwell that exhales cold.", ()=>this.actBasementDoor())
+            ];
+
+          case "records":
+            return [
+              C("Search for facility maps", "You need a way out.", ()=>this.actFindMap()),
+              C("Listen at the vent", "A whisper of movement.", ()=>this.actVentListen()),
+              C("Hide and wait 30 seconds", "Let the building settle.", ()=>this.actHideWait())
+            ];
+
+          case "supervisor":
+            return [
+              C("Read the note on the desk", "Handwriting like a tremor.", ()=>this.actReadSupervisorNote()),
+              C("Open the locked drawer", "Risky. It might be trapped.", ()=>this.actLockedDrawer()),
+              C("Check the wall mirror", "The glass is too clean.", ()=>this.actMirror())
+            ];
+
+          case "basementDoor":
+            return [
+              C("Use keys on the basement lock", "If you have the right key.", ()=>this.actUseBasementKey()),
+              C("Force the door open", "Loud. Dangerous.", ()=>this.actForceBasementDoor()),
+              C("Back away quietly", "You can return later.", ()=>this.actBackToOffices())
+            ];
+
+          case "basement":
+            return [
+              C("Follow the generator room signs", "Power means doors. Doors mean escape.", ()=>this.actToGenerator()),
+              C("Search the maintenance lockers", "Tools. Fuel. Or worse.", ()=>this.actMaintenanceLockers()),
+              C("Take the tunnel labeled 'WATER'", "A low passage with wet walls.", ()=>this.actWaterTunnel())
+            ];
+
+          case "generator":
+            return [
+              C("Refuel and start the generator", "Risky. Loud. Necessary.", ()=>this.actStartGenerator()),
+              C("Use lighter to see the fuel gauge", "A small flame against a big dark.", ()=>this.actLighterPeek()),
+              C("Retreat to the basement stairs", "If the threat is too close.", ()=>this.actBasementRetreat())
+            ];
+
+          case "waterTunnel":
+            return [
+              C("Crawl deeper into the tunnel", "Tight. Wet. Suffocating.", ()=>this.actCrawlTunnel()),
+              C("Return to the basement", "You can breathe up there.", ()=>this.actBackToBasement()),
+              C("Search the muck for something solid", "Blind hands. Sharp surprises.", ()=>this.actSearchMuck())
+            ];
+
+          case "escapeRoute":
+            return [
+              C("Sprint for the service exit", "Fast but exhausting.", ()=>this.actSprintExit()),
+              C("Move quietly through the lobby", "Slow. Silent. Safer.", ()=>this.actSneakExit()),
+              C("Confront the shadow (don't)", "Stare back into the abyss.", ()=>this.actConfront())
+            ];
+
+          case "ritual":
+            return [
+              C("Perform the ritual with note scraps", "A secret path. A dangerous one.", ()=>this.actPerformRitual()),
+              C("Refuse. Tear the scraps", "No more whispers.", ()=>this.actTearScraps()),
+              C("Leave the mirror room", "You don't have to understand.", ()=>this.actBackToSupervisor())
+            ];
+
+          default:
+            // fallback: route to escape
+            return [
+              C("Keep moving", "Forward is still movement.", ()=>this.goto("escapeRoute")),
+              C("Catch your breath", "Recover a little stamina.", ()=>this.actRest()),
+              C("Search nearby", "Maybe you missed something.", ()=>this.actSearchNearby())
+            ];
+        }
+      },
+
+      // ---------- Actions ----------
+      actApproachGates(){
+        Audio.startAmbience();
+        Audio.footsteps();
+        this.advanceTime(4);
+        this.state.location = "Facility Gates";
+        this.addEntry("narr","NARRATOR",
+          `The fence leans like a tired skeleton. Your boots find gravel, and the sound seems to travel too far.<br/><br/>
+           The facility is a dark block of geometry — windows like empty eye sockets. A warning sign hangs crooked, still trying to do its job.`);
+        this.threatTick(false);
+        this.goto("gates");
+        this.applyDelta({stamina:-2, fear:+2}, "You feel the night tighten around you.");
+      },
+
+      actSearchTrunk(){
+        Audio.startAmbience();
+        this.advanceTime(3);
+        const roll = this.rollD20(0);
+        const target = 11;
+        const success = roll.total >= target;
+
+        Audio.click();
+        this.addEntry("you","YOU", `You search the trunk.`, []);
+        this.addEntry("sys","SYSTEM",
+          `<b>Roll:</b> ${roll.total}/20 — ${success ? "<b>SUCCESS</b>" : "<b>FAIL</b>"}`,
+          [{kind: success?"good":"bad", text:`Roll ${roll.total}/20`}]
+        );
+
+        if(success){
+          // chance to add bandage/painkillers if already exist -> extra note scrap
+          if(!this.state.inv.bandage){
+            this.state.inv.bandage = {name:"Bandage"};
+            this.addEntry("sys","SYSTEM","You find a sealed bandage pack under a rag.", [{kind:"good", text:"Bandage acquired"}]);
+          }else if(!this.state.inv.painkillers){
+            this.state.inv.painkillers = {name:"Painkillers"};
+            this.addEntry("sys","SYSTEM","A rattling bottle of painkillers rolls into your palm.", [{kind:"good", text:"Painkillers acquired"}]);
+          }else{
+            this.addNoteScrap(1);
+            this.addEntry("narr","NARRATOR","A torn corner of paper sticks to the spare tire like a tongue.");
+          }
+          this.applyDelta({fear:-2}, "Preparation steadies you.");
+        }else{
+          this.addEntry("narr","NARRATOR",
+            `Your fingers close around something cold and slick — not metal. Not rubber. You jerk back and hit your head on the trunk lid.<br/><br/>
+             When you look again, there's nothing there. Just darkness pretending it wasn't touched.`);
+          this.applyDelta({health:-6, fear:+8, stamina:-4}, "Panic costs you more than blood.");
+          this.threatTick(true);
+        }
+
+        this.goto("intro");
+        this.render();
+      },
+
+      actCallSomeone(){
+        Audio.startAmbience();
+        this.advanceTime(2);
+        Audio.staticHit();
+        this.addEntry("you","YOU", `You raise your phone and dial.`, []);
+        this.addEntry("narr","NARRATOR",
+          `No bars. Of course.<br/><br/>
+           But the screen still lights your hands — and in the reflection, for half a second, your face looks… <i>not quite aligned</i> with your skull.`);
+        this.applyDelta({fear:+5}, "The screen feels like an invitation.");
+        this.threatTick(false);
+        this.goto("intro");
+      },
+
+      actReadSign(){
+        this.advanceTime(1);
+        this.addEntry("narr","NARRATOR",
+          `The sign reads:<br/><br/>
+           <span class="kbd">HOLLOW RIDGE RESEARCH ANNEX</span><br/>
+           <span class="kbd">AUTHORIZED PERSONNEL ONLY</span><br/><br/>
+           Beneath it, scratched into the metal with something sharp:<br/>
+           <i>IF YOU HEAR YOUR NAME, DON'T ANSWER.</i>`);
+        this.applyDelta({fear:+3}, "The building feels like it has rules.");
+        this.threatTick(false);
+      },
+
+      actPerimeter(){
+        this.advanceTime(6);
+        this.state.location = "Perimeter Trail";
+        this.addEntry("narr","NARRATOR",
+          `You circle the fence line. The forest grows denser, as if it doesn't want to be seen doing this.<br/><br/>
+           You find a half-buried maintenance hatch, but it's bolted from inside. Nearby: a service door with a keypad, its plastic yellowed and cracked.`);
+        this.applyDelta({stamina:-6, fear:+2}, "The cold creeps into your joints.");
+        this.threatTick(false);
+        this.goto("yard");
+      },
+
+      actEnterYard(){
+        this.advanceTime(2);
+        this.state.location = "Facility Yard";
+        Audio.footsteps();
+        this.addEntry("narr","NARRATOR",
+          `You slip through the torn fence. A loose wire snags your sleeve like a warning trying to become a hand.<br/><br/>
+           The yard is littered with broken pallets and old signage. The building rises close now — its shadow falling on you like a verdict.`);
+        this.applyDelta({stamina:-2, fear:+2}, "You feel watched from every dark window.");
+        this.threatTick(false);
+        this.goto("yard");
+      },
+
+      actMainEntrance(){
+        this.advanceTime(3);
+        this.state.location = "Lobby";
+        Audio.doorCreak();
+        this.addEntry("narr","NARRATOR",
+          `The main doors groan open. The sound is long, tired — and somehow personal.<br/><br/>
+           Inside, the lobby smells like old carpet and stale electricity. A reception desk sits like a judge. Beyond it, a corridor labeled <span class="kbd">OFFICES</span>.`);
+        this.applyDelta({fear:+2}, "The air inside is colder than outside.");
+        this.threatTick(false);
+        this.goto("lobby");
+      },
+
+      actServiceDoor(){
+        this.advanceTime(3);
+        this.state.location = "Service Door";
+        const roll = this.rollD20(-1);
+        const target = 14;
+        const success = roll.total >= target;
+
+        Audio.click();
+        this.addEntry("you","YOU", `You try the service door keypad.`, []);
+        this.addEntry("sys","SYSTEM",
+          `<b>Roll:</b> ${roll.total}/20 — ${success ? "<b>SUCCESS</b>" : "<b>FAIL</b>"}`,
+          [{kind: success?"good":"bad", text:`Roll ${roll.total}/20`}]
+        );
+
+        if(success){
+          this.addEntry("narr","NARRATOR",
+            `The keypad blinks once — a tired green. The latch clicks. The door opens like a mouth deciding whether to speak.`);
+          this.applyDelta({fear:-1}, "A small victory is still a victory.");
+          this.goto("lobby");
+          this.state.location = "Lobby";
+          Audio.doorCreak();
+        }else{
+          this.addEntry("narr","NARRATOR",
+            `The keypad gives a dead red blink. The door doesn't budge.<br/><br/>
+             Then, from inside the building… a faint answering beep. Like something tried to enter a code back.`);
+          this.applyDelta({fear:+6}, "The building responds.");
+          this.state.threat.awareness = clamp(this.state.threat.awareness + 1, 0, 10);
+          this.threatTick(false);
+          this.goto("yard");
+        }
+      },
+
+      actSecurityBooth(){
+        this.advanceTime(4);
+        this.state.location = "Security Booth";
+        Audio.staticHit();
+        this.addEntry("narr","NARRATOR",
+          `The booth is cramped. A chair faces a bank of dead monitors. Dust coats everything — except the glass of one screen, wiped clean in a crescent like a thumbprint.<br/><br/>
+           You find a small ring of keys tucked under the keyboard. The tag reads: <span class="kbd">SERVICE</span>.`);
+        this.addKey("Service Keys");
+        this.state.flags.gotServiceKeys = true;
+        this.applyDelta({fear:+1}, "The clean screen feels recent.");
+        this.threatTick(false);
+        this.goto("yard");
+      },
+
+      actToggleFlashlight(on){
+        if(!this.state.inv.flashlight){
+          this.addEntry("sys","SYSTEM","You don't have a flashlight.");
+          return;
+        }
+        if(this.state.inv.flashlight.battery <= 0){
+          this.addEntry("sys","SYSTEM","The flashlight is dead.");
+          Audio.staticHit();
+          return;
+        }
+        this.state.inv.flashlight.on = !!on;
+        this.state.flags.flashlightOn = !!on;
+        Audio.click();
+        this.addEntry("sys","SYSTEM", `Flashlight: <b>${on?"ON":"OFF"}</b>.`, [{kind: on?"warn":"good", text:on?"Visible":"Hidden"}]);
+        if(on){
+          this.applyDelta({fear:-2}, "Light makes the world feel more honest.");
+        }else{
+          this.applyDelta({fear:+2}, "Darkness returns like a tide.");
+        }
+        this.threatTick(false);
+      },
+
+      actReceptionSearch(){
+        this.advanceTime(4);
+        const roll = this.rollD20(0);
+        const target = 12;
+        const success = roll.total >= target;
+
+        Audio.click();
+        this.addEntry("you","YOU", `You search the reception desk.`, []);
+        this.addEntry("sys","SYSTEM",
+          `<b>Roll:</b> ${roll.total}/20 — ${success ? "<b>SUCCESS</b>" : "<b>FAIL</b>"}`,
+          [{kind: success?"good":"bad", text:`Roll ${roll.total}/20`}]
+        );
+
+        if(success){
+          this.addEntry("narr","NARRATOR",
+            `You find a folded facility directory and a torn scrap of paper with smeared ink.<br/><br/>
+             The directory highlights: <span class="kbd">RECORDS</span>, <span class="kbd">GENERATOR</span>, <span class="kbd">WATER TUNNEL</span>.`);
+          this.addNoteScrap(1);
+          this.applyDelta({fear:-1}, "Information feels like armor.");
+          this.goto("lobby");
+        }else{
+          this.addEntry("narr","NARRATOR",
+            `Your hand sinks into something sticky beneath the counter. You pull away — and the sound is wrong. Too stringy. Too wet.<br/><br/>
+             The smell hits you late. Copper. Old rain.`);
+          this.applyDelta({fear:+8, stamina:-5}, "Your stomach turns.");
+          this.threatTick(true);
+        }
+      },
+
+      actToOffices(){
+        this.advanceTime(5);
+        this.state.location = "Office Corridor";
+        Audio.footsteps();
+        this.addEntry("narr","NARRATOR",
+          `The corridor swallows the lobby's air. Your footsteps dull, like the carpet is hungry.<br/><br/>
+           Doors line both sides. One reads <span class="kbd">RECORDS</span>. Another: <span class="kbd">SUPERVISOR</span>. At the end, a stairwell descends into black.`);
+        this.applyDelta({fear:+2, stamina:-3}, "The hallway feels longer than it should.");
+        this.threatTick(false);
+        this.goto("offices");
+      },
+
+      actRecordsRoom(){
+        this.advanceTime(4);
+        this.state.location = "Records Room";
+        this.addEntry("narr","NARRATOR",
+          `Rows of filing cabinets. Paper rot. A faint draft from somewhere that shouldn't have airflow.<br/><br/>
+           The overhead lights are dead — but the darkness here has edges, like it was shaped by hands.`);
+        this.applyDelta({fear:+2}, "You taste dust on your tongue.");
+        this.threatTick(false);
+        this.goto("records");
+      },
+
+      actSupervisorOffice(){
+        this.advanceTime(3);
+        this.state.location = "Supervisor's Office";
+        Audio.doorCreak();
+        this.addEntry("narr","NARRATOR",
+          `The Supervisor's office is tidy in the way abandoned places never are. A desk. A lamp. A mirror on the wall.<br/><br/>
+           The chair faces the mirror, not the desk — as if someone preferred watching themselves over working.`);
+        this.applyDelta({fear:+2}, "Order in a ruin feels like a lie.");
+        this.threatTick(false);
+        this.goto("supervisor");
+      },
+
+      actBasementDoor(){
+        this.advanceTime(2);
+        this.state.location = "Basement Stairwell";
+        this.addEntry("narr","NARRATOR",
+          `The stairwell breathes cold air in slow pulses. At the bottom, a heavy door waits with a padlock — not rusted, not old. Recent.<br/><br/>
+           Something scratches softly on the other side. Once. Twice. Then nothing.`);
+        this.applyDelta({fear:+5}, "Your fear imagines fingernails.");
+        this.threatTick(false);
+        this.goto("basementDoor");
+      },
+
+      actFindMap(){
+        this.advanceTime(5);
+        const roll = this.rollD20(0);
+        const target = 13;
+        const success = roll.total >= target;
+
+        Audio.click();
+        this.addEntry("you","YOU", `You dig through cabinets for maps.`, []);
+        this.addEntry("sys","SYSTEM",
+          `<b>Roll:</b> ${roll.total}/20 — ${success ? "<b>SUCCESS</b>" : "<b>FAIL</b>"}`,
+          [{kind: success?"good":"bad", text:`Roll ${roll.total}/20`}]
+        );
+
+        if(success){
+          this.addEntry("narr","NARRATOR",
+            `You find a laminated evacuation map. A red marker circles a route: <span class="kbd">BASEMENT → GENERATOR → SERVICE EXIT</span>.<br/><br/>
+             Someone wrote beneath it: <i>DON'T USE THE MAIN DOORS</i>.`);
+          this.applyDelta({fear:-2}, "A path appears where there was only dread.");
+          this.state.flags.powerRestored = this.state.flags.powerRestored; // no change
+        }else{
+          this.addEntry("narr","NARRATOR",
+            `A cabinet drawer sticks. You yank — it screeches. The sound is a flare in the dark.`);
+          this.applyDelta({stamina:-4, fear:+6}, "You regret the noise immediately.");
+          this.threatTick(true);
+        }
+        this.goto("records");
+      },
+
+      actVentListen(){
+        this.advanceTime(2);
+        this.addEntry("narr","NARRATOR",
+          `You press your ear to the vent. Cold metal kisses skin.<br/><br/>
+           At first: nothing. Then a faint rhythm — like footsteps trying to remember how to be human.`);
+        Audio.footsteps();
+        this.applyDelta({fear:+4}, "It is close enough to have a sound.");
+        this.state.threat.distance = clamp(this.state.threat.distance - 1, 0, 10);
+        this.threatTick(false);
+        this.goto("records");
+      },
+
+      actHideWait(){
+        this.advanceTime(1);
+        this.addEntry("narr","NARRATOR",
+          `You crouch between cabinets. The darkness feels thick, like it can be leaned on.<br/><br/>
+           You count breaths. One. Two. Three…`);
+        this.applyDelta({stamina:+6, fear:-2}, "Stillness restores what panic steals.");
+        // but waiting lets threat close
+        this.state.threat.distance = clamp(this.state.threat.distance - 1, 0, 10);
+        this.threatTick(false);
+        this.goto("records");
+      },
+
+      actReadSupervisorNote(){
+        this.advanceTime(2);
+        this.state.flags.readNoteCount++;
+        Audio.click();
+        const fearWord = this.state.player.fear;
+        this.addEntry("narr","NARRATOR",
+          `A note lies centered on the desk like an offering.<br/><br/>
+           <i>"If you're reading this, it already knows you exist. It prefers your attention. It feeds on your certainty. It learns your ${escapeHtml(fearWord)} and wears it like perfume."</i><br/><br/>
+           The bottom is torn away. A jagged edge, like teeth.`);
+        this.addNoteScrap(1);
+        this.applyDelta({fear:+3}, "Words can be doors.");
+        this.threatTick(false);
+      },
+
+      actLockedDrawer(){
+        this.advanceTime(3);
+        const hasService = this.hasKey("Service Keys");
+        const mod = hasService ? +3 : -2;
+        const roll = this.rollD20(mod);
+        const target = 14;
+        const success = roll.total >= target;
+
+        Audio.click();
+        this.addEntry("you","YOU", `You try the locked drawer.`, []);
+        this.addEntry("sys","SYSTEM",
+          `<b>Roll:</b> ${roll.total}/20 — ${success ? "<b>SUCCESS</b>" : "<b>FAIL</b>"}`,
+          [{kind: success?"good":"bad", text:`Roll ${roll.total}/20`}, {kind:"warn", text: hasService?"+3 key bonus":"-2 improvised"}]
+        );
+
+        if(success){
+          this.addEntry("narr","NARRATOR",
+            `The drawer opens with a soft click — too soft. Inside: a small brass key labeled <span class="kbd">BASEMENT</span>, and a strip of gauze stained brown.`);
+          this.addKey("Basement Key");
+          this.state.flags.gotBasementKey = true;
+
+          // bandage might be consumed earlier; if missing, add
+          if(!this.state.inv.bandage){
+            this.state.inv.bandage = {name:"Bandage"};
+            this.addEntry("sys","SYSTEM","You take the bandage.", [{kind:"good", text:"Bandage acquired"}]);
+          }
+          this.applyDelta({fear:-1}, "Tools feel like control.");
+        }else{
+          this.addEntry("narr","NARRATOR",
+            `The drawer refuses. You pull harder — and something inside shifts with a wet sound.<br/><br/>
+             A whisper crawls out of the wood: <i>${escapeHtml(this.state.player.name)}…</i>`);
+          this.applyDelta({fear:+12, stamina:-6}, "You were warned not to answer.");
+          this.state.threat.awareness = clamp(this.state.threat.awareness + 2, 0, 10);
+          this.threatTick(true);
+        }
+      },
+
+      actMirror(){
+        this.advanceTime(2);
+        Audio.staticHit();
+        if(!this.state.flags.sawMirrorMessage){
+          this.state.flags.sawMirrorMessage = true;
+          this.addEntry("narr","NARRATOR",
+            `The mirror is too clean. Your reflection stands there — obedient, centered.<br/><br/>
+             Then it blinks a fraction too late.<br/><br/>
+             In the fog of your breath on the glass, letters appear as if written from the other side:<br/>
+             <span class="kbd">GIVE IT A NAME AND IT WILL COME</span>`);
+          this.applyDelta({fear:+9}, "Your reflection feels like an audience.");
+          // secret mark chance
+          if(randInt(1,5)===1){
+            this.state.flags.foundSecretMark = true;
+            this.addEntry("sys","SYSTEM", `A tiny symbol appears in the corner of the mirror — a spiral inside a square. You feel it <i>recognize</i> you.`, [{kind:"warn", text:"Something changed"}]);
+          }
+        }else{
+          this.addEntry("narr","NARRATOR",
+            `Your reflection watches you like it's waiting for instructions. The mirror smells faintly of cold pennies.`);
+          this.applyDelta({fear:+2}, "You can't stop looking.");
+        }
+
+        // if enough scraps, unlock ritual node
+        if(this.state.inv.noteScraps.count >= 3 || this.state.flags.foundSecretMark){
+          this.addEntry("sys","SYSTEM",
+            `The note scraps in your pocket feel warm — as if they were taken from a living thing.`,
+            [{kind:"warn", text:"Ritual possible"}]
+          );
+          this.goto("ritual");
+        }else{
+          this.goto("supervisor");
+        }
+        this.threatTick(false);
+      },
+
+      actBackToSupervisor(){
+        this.goto("supervisor");
+        this.state.location = "Supervisor's Office";
+        this.addEntry("narr","NARRATOR", `You step away from the mirror. It doesn't like that.`);
+        this.applyDelta({fear:+1}, "You feel the glass watching your back.");
+        this.threatTick(false);
+      },
+
+      actUseBasementKey(){
+        this.advanceTime(2);
+        if(this.hasKey("Basement Key")){
+          Audio.doorCreak();
+          this.addEntry("narr","NARRATOR",
+            `The brass key turns with reluctance. The lock opens like it was waiting for permission.<br/><br/>
+             The door swings inward, exhaling damp air and a smell like wet stone.`);
+          this.applyDelta({fear:+2}, "You descend.");
+          this.threatTick(false);
+          this.goto("basement");
+          this.state.location = "Basement";
+        }else{
+          this.addEntry("sys","SYSTEM","You don't have the right key.");
+          this.applyDelta({fear:+1}, "The lock feels like a taunt.");
+        }
+      },
+
+      actForceBasementDoor(){
+        this.advanceTime(2);
+        const roll = this.rollD20(-1);
+        const target = 15;
+        const success = roll.total >= target;
+
+        Audio.click();
+        this.addEntry("you","YOU", `You shoulder the basement door.`, []);
+        this.addEntry("sys","SYSTEM",
+          `<b>Roll:</b> ${roll.total}/20 — ${success ? "<b>SUCCESS</b>" : "<b>FAIL</b>"}`,
+          [{kind: success?"good":"bad", text:`Roll ${roll.total}/20`}, {kind:"bad", text:"LOUD"}]
+        );
+
+        if(success){
+          Audio.doorCreak();
+          this.addEntry("narr","NARRATOR",
+            `Metal screams. The lock snaps. The door slams open — and the sound runs through the building like blood through veins.`);
+          this.applyDelta({stamina:-12, fear:+6}, "You did it… but the building heard.");
+          this.state.threat.awareness = clamp(this.state.threat.awareness + 3, 0, 10);
+          this.threatTick(true);
+          this.goto("basement");
+          this.state.location = "Basement";
+        }else{
+          this.addEntry("narr","NARRATOR",
+            `Pain jolts your shoulder. The lock holds. From upstairs, a soft answering creak — like someone shifting weight to listen better.`);
+          this.applyDelta({health:-8, stamina:-10, fear:+10}, "You feel hunted.");
+          this.state.threat.awareness = clamp(this.state.threat.awareness + 2, 0, 10);
+          this.threatTick(true);
+          // still stuck
+          this.goto("basementDoor");
+        }
+      },
+
+      actBackToOffices(){
+        this.advanceTime(2);
+        this.state.location = "Office Corridor";
+        this.addEntry("narr","NARRATOR",
+          `You retreat up the stairs. The air warms by one degree — not enough to feel safe, just enough to feel mocked.`);
+        this.applyDelta({fear:-1}, "Distance helps.");
+        this.threatTick(false);
+        this.goto("offices");
+      },
+
+      actMaintenanceLockers(){
+        this.advanceTime(4);
+        this.state.location = "Maintenance Lockers";
+        const roll = this.rollD20(0);
+        const target = 12;
+        const success = roll.total >= target;
+
+        Audio.click();
+        this.addEntry("you","YOU", `You search the maintenance lockers.`, []);
+        this.addEntry("sys","SYSTEM",
+          `<b>Roll:</b> ${roll.total}/20 — ${success ? "<b>SUCCESS</b>" : "<b>FAIL</b>"}`,
+          [{kind: success?"good":"bad", text:`Roll ${roll.total}/20`}]
+        );
+
+        if(success){
+          if(!this.hasKey("Office Key")){
+            this.addKey("Office Key");
+            this.state.flags.gotOfficeKey = true;
+            this.addEntry("narr","NARRATOR", `A labeled key falls from a coat pocket: <span class="kbd">OFFICE</span>.`);
+          }else{
+            this.addNoteScrap(1);
+          }
+          // also find flashlight batteries? (increase battery)
+          const boost = randInt(10,25);
+          this.state.inv.flashlight.battery = clamp(this.state.inv.flashlight.battery + boost, 0, 100);
+          this.addEntry("sys","SYSTEM", `You find spare batteries and top up your flashlight.`, [{kind:"good", text:`Battery +${boost}%`}]);
+          this.applyDelta({fear:-2}, "Supplies calm the mind.");
+        }else{
+          this.addEntry("narr","NARRATOR",
+            `A locker door swings open on its own — too fast. Something inside brushes your hand: hair-thin wires, cold and alive.<br/><br/>
+             You stumble back into a puddle that isn't water.`);
+          this.applyDelta({health:-5, fear:+9, stamina:-6}, "The basement takes a small toll.");
+          this.threatTick(true);
+        }
+
+        this.goto("basement");
+      },
+
+      actWaterTunnel(){
+        this.advanceTime(3);
+        this.state.location = "Water Tunnel";
+        this.addEntry("narr","NARRATOR",
+          `A low tunnel yawns open behind a cracked concrete wall. The air inside is wet and metallic. The floor glistens.<br/><br/>
+           A sign reads: <span class="kbd">WATER ACCESS — KEEP CLEAR</span>. Someone scratched underneath: <i>IT CAN'T BEND LIKE WE CAN</i>.`);
+        this.applyDelta({fear:+4}, "The tunnel promises safety and punishment.");
+        this.threatTick(false);
+        this.goto("waterTunnel");
+      },
+
+      actToGenerator(){
+        this.advanceTime(4);
+        this.state.location = "Generator Room";
+        this.addEntry("narr","NARRATOR",
+          `You follow faded arrows. The generator room is a cathedral of pipes and rust. The generator itself sits like a dead animal — huge, silent, patient.<br/><br/>
+           A fuel can rests nearby. Empty. The start switch is down.`);
+        this.applyDelta({fear:+2, stamina:-3}, "The room feels like it remembers screams.");
+        this.threatTick(false);
+        this.goto("generator");
+      },
+
+      actLighterPeek(){
+        this.advanceTime(1);
+        if(!this.state.inv.lighter){
+          this.addEntry("sys","SYSTEM","You don't have a lighter.");
+          return;
+        }
+        Audio.click();
+        this.addEntry("narr","NARRATOR",
+          `You flick the lighter. The flame blooms — small, brave, trembling.<br/><br/>
+           In its light, you see handprints on the generator casing. Not dusty. <i>Greasy</i>. Recent.`);
+        this.applyDelta({fear:+4}, "The room was used.");
+        this.threatTick(false);
+      },
+
+      actBasementRetreat(){
+        this.advanceTime(2);
+        this.state.location = "Basement";
+        this.addEntry("narr","NARRATOR", `You step back from the generator. Somewhere, something steps too.`);
+        Audio.footsteps();
+        this.applyDelta({fear:+3}, "The echo is wrong.");
+        this.threatTick(false);
+        this.goto("basement");
+      },
+
+      actStartGenerator(){
+        this.advanceTime(3);
+        // requires note scraps or maintenance lockers success? We'll treat as fuel found via lockers
+        const hasFuel = this.state.flags.generatorFueled || this.state.inv.noteScraps.count >= 2; // scraps can hint fuel stash
+        const mod = hasFuel ? +2 : -2;
+        const roll = this.rollD20(mod);
+        const target = 15;
+        const success = roll.total >= target;
+
+        Audio.click();
+        this.addEntry("you","YOU", `You work the generator controls.`, []);
+        this.addEntry("sys","SYSTEM",
+          `<b>Roll:</b> ${roll.total}/20 — ${success ? "<b>SUCCESS</b>" : "<b>FAIL</b>"}`,
+          [{kind: success?"good":"bad", text:`Roll ${roll.total}/20`}, {kind:"warn", text: hasFuel?"+2 prep":"-2 no fuel"}]
+        );
+
+        if(success){
+          Audio.doorCreak();
+          this.addEntry("narr","NARRATOR",
+            `The generator coughs — once, twice — then roars to life. Lights flicker somewhere above like eyelids opening.<br/><br/>
+             A distant door mechanism clicks. Somewhere in the building, something changes its mind.`);
+          this.state.flags.powerRestored = true;
+          this.applyDelta({stamina:-10, fear:+6}, "The noise is a beacon.");
+          this.state.threat.awareness = clamp(this.state.threat.awareness + 3, 0, 10);
+          this.threatTick(true);
+          this.goto("escapeRoute");
+          this.state.location = "Basement";
+          this.addEntry("sys","SYSTEM", `Power restored. New routes may be open.`, [{kind:"good", text:"POWER"}]);
+        }else{
+          this.addEntry("narr","NARRATOR",
+            `The generator refuses. You yank the cord — it snaps back and cuts your palm. Blood beads up, dark in the dim light.<br/><br/>
+             From the tunnel behind you, a soft inhale answers.`);
+          this.applyDelta({health:-7, fear:+10, stamina:-8}, "Your blood feels like a signal.");
+          this.state.threat.awareness = clamp(this.state.threat.awareness + 2, 0, 10);
+          this.threatTick(true);
+          // allow setting fueled flag via clue
+          if(this.state.inv.noteScraps.count >= 2){
+            this.state.flags.generatorFueled = true;
+            this.addEntry("sys","SYSTEM", `You recall a scribble: <i>fuel behind locker 3</i>.`, [{kind:"warn", text:"Clue remembered"}]);
+          }
+        }
+      },
+
+      actCrawlTunnel(){
+        this.advanceTime(5);
+        const claustro = (this.state.player.fear === "tight spaces");
+        const mod = claustro ? -3 : 0;
+        const roll = this.rollD20(mod);
+        const target = 13;
+        const success = roll.total >= target;
+
+        Audio.click();
+        this.addEntry("you","YOU", `You crawl deeper into the tunnel.`, []);
+        this.addEntry("sys","SYSTEM",
+          `<b>Roll:</b> ${roll.total}/20 — ${success ? "<b>SUCCESS</b>" : "<b>FAIL</b>"}`,
+          [{kind: success?"good":"bad", text:`Roll ${roll.total}/20`}, {kind: claustro?"bad":"warn", text: claustro?"Fear penalty":"No penalty"}]
+        );
+
+        if(success){
+          this.addEntry("narr","NARRATOR",
+            `You squeeze forward. Water drips down your neck like cold fingers counting vertebrae.<br/><br/>
+             The tunnel widens into a maintenance alcove. You find a rusted valve wheel — and behind it, a sealed emergency hatch with a faint draft of outside air.`);
+          this.addEntry("sys","SYSTEM", `You found a potential escape hatch.`, [{kind:"good", text:"EXIT"}]);
+          // secret ending path: if found mark + ritual performed, hatch leads to good/secret
+          this.goto("escapeRoute");
+          this.state.location = "Basement";
+          this.applyDelta({fear:-3, stamina:-8}, "Hope is heavy.");
+        }else{
+          this.addEntry("narr","NARRATOR",
+            `Your shoulders wedge. Panic flares. For a moment, the tunnel becomes a coffin with wet walls.<br/><br/>
+             In the dark, you hear your own voice whispering from behind you: <i>${escapeHtml(this.state.player.name)}… come back…</i>`);
+          this.applyDelta({fear:+14, stamina:-12}, "Your fear becomes a second body.");
+          this.state.threat.distance = clamp(this.state.threat.distance - 2, 0, 10);
+          this.threatTick(true);
+          this.goto("waterTunnel");
+        }
+      },
+
+      actBackToBasement(){
+        this.advanceTime(2);
+        this.state.location = "Basement";
+        this.addEntry("narr","NARRATOR", `You back out of the tunnel. Your lungs feel grateful.`);
+        this.applyDelta({fear:-2}, "Air helps.");
+        this.threatTick(false);
+        this.goto("basement");
+      },
+
+      actSearchMuck(){
+        this.advanceTime(3);
+        const roll = this.rollD20(-1);
+        const target = 12;
+        const success = roll.total >= target;
+
+        Audio.click();
+        this.addEntry("you","YOU", `You reach into the water and feel around.`, []);
+        this.addEntry("sys","SYSTEM",
+          `<b>Roll:</b> ${roll.total}/20 — ${success ? "<b>SUCCESS</b>" : "<b>FAIL</b>"}`,
+          [{kind: success?"good":"bad", text:`Roll ${roll.total}/20`}]
+        );
+
+        if(success){
+          this.addEntry("narr","NARRATOR",
+            `Your fingers close around something solid: a small waterproof pouch. Inside is a folded scrap with a symbol — spiral inside a square — and a sentence:<br/><br/>
+             <i>THE MIRROR IS A DOOR IF YOU FEED IT PAPER.</i>`);
+          this.state.flags.foundSecretMark = true;
+          this.addNoteScrap(1);
+          this.applyDelta({fear:+2}, "You found a rule.");
+        }else{
+          this.addEntry("narr","NARRATOR",
+            `Something bites your finger — not teeth, not metal. A sudden pinch of cold that burns after.`);
+          this.applyDelta({health:-6, fear:+7}, "The tunnel takes its due.");
+          this.threatTick(true);
+        }
+        this.goto("waterTunnel");
+      },
+
+      actSprintExit(){
+        this.advanceTime(4);
+        const roll = this.rollD20(+1);
+        const target = 14;
+        const success = roll.total >= target;
+
+        Audio.footsteps();
+        this.addEntry("you","YOU", `You sprint.`, []);
+        this.addEntry("sys","SYSTEM",
+          `<b>Roll:</b> ${roll.total}/20 — ${success ? "<b>SUCCESS</b>" : "<b>FAIL</b>"}`,
+          [{kind: success?"good":"bad", text:`Roll ${roll.total}/20`}, {kind:"warn", text:"+1 adrenaline"}]
+        );
+
+        this.applyDelta({stamina:-16, fear:+5}, "Running makes everything louder.");
+
+        // sprint is loud
+        this.threatTick(true);
+
+        if(success){
+          // if power restored, service exit works
+          if(this.state.flags.powerRestored){
+            this.goodEnding();
+          }else{
+            this.addEntry("narr","NARRATOR",
+              `You slam into the service exit — locked. Dead. It needs power. You press your ear to the door and hear… outside wind. Freedom, inches away.`);
+            this.applyDelta({fear:+8}, "Close hurts.");
+            this.goto("escapeRoute");
+          }
+        }else{
+          this.addEntry("narr","NARRATOR",
+            `Your foot catches on debris. You fall hard. The sound is a bell rung in the dark.`);
+          this.applyDelta({health:-12, fear:+10}, "Pain sharpens fear.");
+          // threat closes
+          this.state.threat.distance = clamp(this.state.threat.distance - 2, 0, 10);
+          this.threatTick(true);
+          this.goto("escapeRoute");
+        }
+      },
+
+      actSneakExit(){
+        this.advanceTime(6);
+        const darkFear = (this.state.player.fear === "darkness");
+        const mod = (this.state.inv.flashlight?.on ? -1 : +1) + (darkFear ? -1 : 0);
+        const roll = this.rollD20(mod);
+        const target = 13;
+        const success = roll.total >= target;
+
+        this.addEntry("you","YOU", `You move quietly, listening for the building's breath.`, []);
+        this.addEntry("sys","SYSTEM",
+          `<b>Roll:</b> ${roll.total}/20 — ${success ? "<b>SUCCESS</b>" : "<b>FAIL</b>"}`,
+          [{kind: success?"good":"bad", text:`Roll ${roll.total}/20`}, {kind:"warn", text:`Mod ${mod>=0?"+":""}${mod}`}]
+        );
+
+        if(success){
+          this.applyDelta({stamina:-8, fear:-3}, "Control returns.");
+          this.threatTick(false);
+          if(this.state.flags.powerRestored){
+            // stealth good ending chance or secret if ritual done
+            if(this.state.flags.performedRitual){
+              this.secretEnding();
+            }else{
+              this.goodEnding();
+            }
+          }else{
+            this.addEntry("narr","NARRATOR",
+              `You reach the service exit. It doesn't open. No power. No mercy.<br/><br/>
+               But you did learn something: the lock is electronic. If you restore power, this becomes a way out.`);
+            this.applyDelta({fear:+3}, "Hope requires work.");
+            this.goto("offices");
+            this.state.location = "Office Corridor";
+          }
+        }else{
+          this.addEntry("narr","NARRATOR",
+            `A floorboard complains. The sound is small — but the building reacts like it was struck.<br/><br/>
+             From somewhere behind you, a delayed footstep answers.`);
+          Audio.footsteps();
+          this.applyDelta({fear:+9, stamina:-10}, "Silence breaks.");
+          this.state.threat.awareness = clamp(this.state.threat.awareness + 2, 0, 10);
+          this.threatTick(true);
+          this.goto("escapeRoute");
+        }
+      },
+
+      actConfront(){
+        this.advanceTime(1);
+        this.addEntry("narr","NARRATOR",
+          `You turn. You face the dark like it owes you money.<br/><br/>
+           At first, there's nothing. Then the air behind you thickens — and you realize the thing following you isn't <i>in</i> the darkness.<br/>
+           It is the darkness that moves like a person.`);
+        const roll = this.rollD20(-2);
+        const target = 18;
+        const success = roll.total >= target;
+
+        this.addEntry("sys","SYSTEM",
+          `<b>Roll:</b> ${roll.total}/20 — ${success ? "<b>SUCCESS</b>" : "<b>FAIL</b>"}`,
+          [{kind: success?"good":"bad", text:`Roll ${roll.total}/20`}, {kind:"bad", text:"Reckless"}]
+        );
+
+        if(success){
+          this.addEntry("narr","NARRATOR",
+            `For one impossible second, it hesitates — like a dog unsure if you're the owner.<br/><br/>
+             You don't wait for it to decide. You move.`);
+          this.applyDelta({fear:-10, stamina:-8}, "Courage is just fear that chose a direction.");
+          this.state.threat.distance = clamp(this.state.threat.distance + 2, 0, 10);
+          this.threatTick(false);
+          this.goto("escapeRoute");
+        }else{
+          this.addEntry("narr","NARRATOR",
+            `The darkness answers by stepping closer. It doesn't need eyes to see you. It knows your outline by the shape of your fear.`);
+          this.applyDelta({fear:+18}, "You gave it attention.");
+          this.state.threat.distance = clamp(this.state.threat.distance - 3, 0, 10);
+          this.threatTick(true);
+          this.goto("escapeRoute");
+        }
+      },
+
+      actRest(){
+        this.advanceTime(4);
+        this.addEntry("narr","NARRATOR",
+          `You press your back to a wall and breathe. The building is quiet — but quiet isn't safe. Quiet is the sound of a predator waiting.`);
+        this.applyDelta({stamina:+12, fear:+2}, "Rest helps the body, not the mind.");
+        this.state.threat.distance = clamp(this.state.threat.distance - 1, 0, 10);
+        this.threatTick(false);
+        this.goto(this.state.node);
+      },
+
+      actSearchNearby(){
+        this.advanceTime(3);
+        const roll = this.rollD20(0);
+        const target = 12;
+        const success = roll.total >= target;
+
+        this.addEntry("you","YOU", `You search nearby.`, []);
+        this.addEntry("sys","SYSTEM",
+          `<b>Roll:</b> ${roll.total}/20 — ${success ? "<b>SUCCESS</b>" : "<b>FAIL</b>"}`,
+          [{kind: success?"good":"bad", text:`Roll ${roll.total}/20`}]
+        );
+
+        if(success){
+          // find random helpful
+          const pick = randInt(1,4);
+          if(pick===1 && !this.state.inv.bandage){
+            this.state.inv.bandage = {name:"Bandage"};
+            this.addEntry("sys","SYSTEM","You find a bandage packet wedged in a crack.", [{kind:"good", text:"Bandage acquired"}]);
+          }else if(pick===2 && !this.state.inv.painkillers){
+            this.state.inv.painkillers = {name:"Painkillers"};
+            this.addEntry("sys","SYSTEM","You find painkillers in a dusty first-aid tin.", [{kind:"good", text:"Painkillers acquired"}]);
+          }else if(pick===3){
+            const boost = randInt(8,18);
+            this.state.inv.flashlight.battery = clamp(this.state.inv.flashlight.battery + boost, 0, 100);
+            this.addEntry("sys","SYSTEM", `You find batteries.`, [{kind:"good", text:`Battery +${boost}%`}]);
+          }else{
+            this.addNoteScrap(1);
+          }
+          this.applyDelta({fear:-2}, "Finding something keeps you human.");
+          this.threatTick(false);
+        }else{
+          this.addEntry("narr","NARRATOR",
+            `Your search turns up only dust — and a feeling of being searched back.`);
+          this.applyDelta({fear:+5}, "The dark notices your hands.");
+          this.threatTick(false);
+        }
+        this.goto(this.state.node);
+      },
+
+      actPerformRitual(){
+        this.advanceTime(3);
+        const scraps = this.state.inv.noteScraps.count;
+        const hasEnough = scraps >= 3 || this.state.flags.foundSecretMark;
+
+        if(!hasEnough){
+          this.addEntry("sys","SYSTEM","You don't understand enough to attempt it.");
+          return;
+        }
+
+        Audio.staticHit();
+        this.addEntry("narr","NARRATOR",
+          `You press the scraps against the mirror. The paper clings — not to glass, but to something behind it.<br/><br/>
+           The room tilts. Your reflection smiles without your permission.`);
+        this.state.flags.performedRitual = true;
+
+        // consume scraps
+        const consume = Math.min(3, this.state.inv.noteScraps.count);
+        this.state.inv.noteScraps.count = Math.max(0, this.state.inv.noteScraps.count - consume);
+
+        this.addEntry("sys","SYSTEM", `The scraps darken, as if soaked in ink.`, [{kind:"warn", text:"Ritual completed"}]);
+
+        // ritual reduces fear but increases threat awareness
+        this.applyDelta({fear:-10, stamina:-6}, "You feel lighter. That's worse.");
+        this.state.threat.awareness = clamp(this.state.threat.awareness + 3, 0, 10);
+        this.threatTick(true);
+
+        this.addEntry("narr","NARRATOR",
+          `A new thought slides into your mind like a knife into warm butter:<br/><br/>
+           <i>The exit is not a door. The exit is a decision.</i>`);
+        this.goto("escapeRoute");
+      },
+
+      actTearScraps(){
+        this.advanceTime(1);
+        Audio.click();
+        const had = this.state.inv.noteScraps.count;
+        this.state.inv.noteScraps.count = 0;
+        this.addEntry("narr","NARRATOR",
+          `You tear the scraps into confetti and let them fall. The pieces drift down like dead moths.<br/><br/>
+           The mirror darkens. Something behind it shifts, displeased.`);
+        this.applyDelta({fear:+6}, "Some knowledge doesn't like being refused.");
+        if(had>0) this.threatTick(true);
+        this.goto("supervisor");
+      },
+
+      // ---------- Custom Action Parser ----------
+      doCustomAction(text){
+        if(this.ended) return;
+        const raw = (text||"").trim();
+        if(!raw){
+          this.addEntry("sys","SYSTEM","Type an action first.");
+          return;
+        }
+
+        Audio.click();
+        this.addEntry("you","YOU", escapeHtml(raw));
+
+        const t = raw.toLowerCase();
+
+        // simple keyword-based interactions
+        if(t.includes("bandage") || t.includes("wrap")){
+          if(this.state.inv.bandage){
+            this.removeItem("bandage");
+            this.state.flags.usedBandage = true;
+            this.addEntry("narr","NARRATOR",
+              `You wrap the bandage tight. The pressure hurts — but it keeps you together.`);
+            this.applyDelta({health:+16, fear:-3}, "You treat your wounds.");
+            this.threatTick(false);
+          }else{
+            this.addEntry("sys","SYSTEM","You don't have a bandage.");
+          }
+          return;
+        }
+
+        if(t.includes("pain") || t.includes("pill") || t.includes("painkiller")){
+          if(this.state.inv.painkillers){
+            this.removeItem("painkillers");
+            this.state.flags.usedPainkillers = true;
+            this.addEntry("narr","NARRATOR",
+              `You swallow the pills dry. A bitter calm spreads through your nerves.`);
+            this.applyDelta({fear:-8, stamina:+10, health:+6}, "Your hands stop shaking.");
+            this.threatTick(false);
+          }else{
+            this.addEntry("sys","SYSTEM","You don't have painkillers.");
+          }
+          return;
+        }
+
+        if(t.includes("flashlight")){
+          const wantsOn = t.includes("on") || t.includes("turn on") || t.includes("use");
+          const wantsOff = t.includes("off");
+          if(wantsOff) this.actToggleFlashlight(false);
+          else this.actToggleFlashlight(true);
+          return;
+        }
+
+        if(t.includes("lighter") || t.includes("light")){
+          if(this.state.inv.lighter){
+            this.addEntry("narr","NARRATOR",
+              `You flick the lighter. The flame is a tiny sun — and the shadows hate it.`);
+            this.applyDelta({fear:-1, stamina:-1}, "The flame steadies you.");
+            this.threatTick(false);
+          }else{
+            this.addEntry("sys","SYSTEM","You don't have a lighter.");
+          }
+          return;
+        }
+
+        if(t.includes("listen")){
+          this.advanceTime(1);
+          this.addEntry("narr","NARRATOR",
+            `You hold still and listen.<br/><br/>
+             The building offers you a sound: <i>one slow step</i>, far away… then a second, closer.`);
+          Audio.footsteps();
+          this.applyDelta({fear:+3}, "Listening is an invitation.");
+          this.state.threat.distance = clamp(this.state.threat.distance - 1, 0, 10);
+          this.threatTick(false);
+          return;
+        }
+
+        if(t.includes("hide")){
+          this.advanceTime(2);
+          this.addEntry("narr","NARRATOR",
+            `You hide in the nearest shadow. Your heartbeat tries to betray you.`);
+          this.applyDelta({stamina:+6, fear:+1}, "You vanish, imperfectly.");
+          this.state.threat.distance = clamp(this.state.threat.distance - 1, 0, 10);
+          this.threatTick(false);
+          return;
+        }
+
+        if(t.includes("run") || t.includes("sprint")){
+          this.goto("escapeRoute");
+          this.actSprintExit();
+          return;
+        }
+
+        if(t.includes("pray") || t.includes("ritual")){
+          this.goto("ritual");
+          this.addEntry("sys","SYSTEM","Your mind returns to the mirror and the scraps.");
+          this.render();
+          return;
+        }
+
+        // default: treat as risky improvisation
+        this.advanceTime(2);
+        const roll = this.rollD20(0);
+        const target = 12;
+        const success = roll.total >= target;
+
+        this.addEntry("sys","SYSTEM",
+          `<b>Roll:</b> ${roll.total}/20 — ${success ? "<b>SUCCESS</b>" : "<b>FAIL</b>"}`,
+          [{kind: success?"good":"bad", text:`Roll ${roll.total}/20`}]
+        );
+
+        if(success){
+          this.addEntry("narr","NARRATOR",
+            `It works — barely. The building doesn't stop you. It just remembers you.`);
+          this.applyDelta({fear:-2, stamina:-3}, "Improvisation pays off.");
+          this.threatTick(false);
+        }else{
+          this.addEntry("narr","NARRATOR",
+            `It doesn't work. Worse — it draws attention. The darkness seems to lean in.`);
+          this.applyDelta({fear:+6, stamina:-6}, "Mistakes echo here.");
+          this.threatTick(true);
+        }
+      },
+
+      // ---------- Endings ----------
+      goodEnding(){
+        this.advanceTime(2);
+        this.state.flags.escaped = true;
+        this.ended = true;
+
+        Audio.doorCreak();
+        this.addEntry("narr","NARRATOR",
+          `<div class="endBanner">
+            <h2>GOOD ENDING — THE SERVICE EXIT</h2>
+            <p>
+              The door unlocks with a heavy click. Cold outside air rushes in like forgiveness.
+              You step out into the night, and the facility behind you feels suddenly small.
+            </p>
+            <p>
+              You don't look back — because you can feel it watching from the doorway, a patient silhouette of wrongness.
+              It doesn't chase. It doesn't need to. It learned you.
+            </p>
+            <p>
+              The forest accepts you. The road returns. Your car starts on the first try.
+              You drive until the sky begins to pale — and you swear you can still hear footsteps in the spaces between radio stations.
+            </p>
+          </div>`);
+        this.applyDelta({fear:-10}, "You escape… mostly.");
+        this.render();
+      },
+
+      secretEnding(){
+        this.advanceTime(2);
+        this.state.flags.escaped = true;
+        this.ended = true;
+
+        Audio.staticHit();
+        this.addEntry("narr","NARRATOR",
+          `<div class="endBanner">
+            <h2>SECRET ENDING — THE MIRROR EXIT</h2>
+            <p>
+              The hallway bends in a way architecture can't. The air tastes like ink.
+              You reach the exit — but it's not a door anymore.
+            </p>
+            <p>
+              A mirror stands where the service exit should be. Your reflection smiles first.
+              You step forward, and the glass yields like cold water.
+            </p>
+            <p>
+              On the other side: your car, your road, your night — perfectly normal.
+              You breathe. You laugh, once. It sounds wrong.
+            </p>
+            <p>
+              As you drive away, you notice your reflection in the rearview mirror doesn't blink at the same time you do.
+              It never has to.
+            </p>
+          </div>`);
+        this.applyDelta({fear:-5}, "You escaped… in a way.");
+        this.render();
+      },
+
+      badEnding(){
+        this.state.flags.died = true;
+        this.ended = true;
+        this.addEntry("narr","NARRATOR",
+          `<div class="endBanner">
+            <h2>BAD ENDING — CAUGHT</h2>
+            <p>
+              You run out of room. Out of breath. Out of time.
+            </p>
+            <p>
+              The thing behind you doesn't grab. It doesn't strike.
+              It simply arrives — and your fear finally has a shape.
+            </p>
+            <p>
+              The last thing you feel is a hand on your shoulder that isn't a hand at all — and a whisper that uses your name like a key.
+            </p>
+          </div>`);
+        this.render();
+      },
+
+      die(reason){
+        if(this.ended) return;
+        this.addEntry("sys","SYSTEM", `<b>Health reached 0.</b> ${escapeHtml(reason)}`);
+        this.badEnding();
+      },
+
+      // ---------- Render ----------
+      render(){
+        if(!this.state) return;
+        const s = this.state;
+
+        // update top UI
+        $("#uiPlayer").textContent = s.player.name;
+        $("#uiLocation").textContent = s.location;
+        $("#uiLocTop").textContent = s.location;
+        const tStr = fmtTime(s.time);
+        $("#uiTime").textContent = tStr;
+        $("#uiTimeTop").textContent = tStr;
+
+        // threat label
+        const th = s.threat;
+        const thLabel = th.distance >= 8 ? "Distant"
+          : th.distance >= 6 ? "Nearby"
+          : th.distance >= 4 ? "Close"
+          : th.distance >= 2 ? "Very close"
+          : "RIGHT BEHIND YOU";
+        $("#uiThreat").textContent = thLabel;
+        $("#uiThreatLabel").textContent = `Threat: ${thLabel}`;
+
+        // bars
+        $("#uiHealthText").textContent = `${s.stats.health}/100`;
+        $("#uiStaminaText").textContent = `${s.stats.stamina}/100`;
+        $("#uiFearText").textContent = `${s.stats.fear}/100`;
+
+        $("#uiHealthFill").style.width = `${s.stats.health}%`;
+        $("#uiStaminaFill").style.width = `${s.stats.stamina}%`;
+        $("#uiFearFill").style.width = `${s.stats.fear}%`;
+
+        // inventory list
+        const invEl = $("#uiInventory");
+        invEl.innerHTML = "";
+        const items = this.invList();
+        $("#uiInvCount").textContent = `${items.length} item${items.length===1?"":"s"}`;
+        for(const it of items){
+          const li = document.createElement("li");
+          li.className = "invItem";
+          const left = document.createElement("div");
+          left.style.display="grid";
+          left.style.gap="2px";
+          left.style.minWidth="0";
+
+          const name = document.createElement("div");
+          name.style.fontWeight="900";
+          name.style.color="#f1f1f6";
+          name.style.fontSize="12px";
+          name.textContent = it.label;
+
+          const detail = document.createElement("div");
+          detail.style.color="var(--muted)";
+          detail.style.fontSize="12px";
+          detail.style.lineHeight="1.25";
+          detail.textContent = it.detail || "";
+
+          left.appendChild(name);
+          left.appendChild(detail);
+
+          const tag = document.createElement("span");
+          tag.className = "tag";
+          if(it.key === "flashlight") tag.textContent = `${s.inv.flashlight.battery}%`;
+          else if(it.key === "noteScraps") tag.textContent = `${s.inv.noteScraps.count}`;
+          else if(it.key === "keys") tag.textContent = `${s.inv.keys.list.length}`;
+          else tag.textContent = "✓";
+
+          li.appendChild(left);
+          li.appendChild(tag);
+          invEl.appendChild(li);
+        }
+
+        // choices
+        const grid = $("#choiceGrid");
+        grid.innerHTML = "";
+        const choices = this.getChoices();
+
+        // Ensure exactly 3 buttons shown
+        const three = choices.slice(0,3);
+        while(three.length < 3){
+          three.push({title:"…", hint:"", act:()=>{}});
+        }
+
+        three.forEach((c, idx) => {
+          const btn = document.createElement("button");
+          btn.className = "choiceBtn";
+          btn.innerHTML = `
+            <div class="choiceNum">${idx+1}</div>
+            <div class="choiceText">
+              <div class="choiceTitle">${escapeHtml(c.title)}</div>
+              <div class="choiceHint">${escapeHtml(c.hint || "")}</div>
+            </div>
+          `;
+          btn.addEventListener("click", () => {
+            if(this.ended && c.title!=="Restart" && c.title!=="Load Save"){
+              Audio.click();
+              return;
+            }
+            Audio.click();
+            c.act();
+            this.render();
+          });
+          grid.appendChild(btn);
+        });
+
+        // disable custom if ended
+        $("#customInput").disabled = this.ended;
+        $("#customBtn").disabled = this.ended;
+      }
+    };
+
+    // ---------- Escape HTML ----------
+    function escapeHtml(str){
+      return String(str)
+        .replaceAll("&","&amp;")
+        .replaceAll("<","&lt;")
+        .replaceAll(">","&gt;")
+        .replaceAll('"',"&quot;")
+        .replaceAll("'","&#039;");
+    }
+
+    // ---------- Start Overlay ----------
+    function showStartOverlay(show){
+      const ov = $("#startOverlay");
+      ov.style.display = show ? "flex" : "none";
+      if(show){
+        $("#startName").focus();
+      }
+    }
+
+    // ---------- Wire UI ----------
+    $("#btnSave").addEventListener("click", () => Game.save());
+    $("#btnLoad").addEventListener("click", () => {
+      Audio.ensure();
+      if (Audio && (window.AudioContext || window.webkitAudioContext)) Audio.click();
+      Game.load();
+      showStartOverlay(false);
+    });
+    $("#btnRestart").addEventListener("click", () => Game.restart());
+
+    let muted = false;
+    $("#btnMute").addEventListener("click", () => {
+      muted = !muted;
+      Audio.ensure();
+      Audio.setMuted(muted);
+      $("#btnMute").textContent = `Sound: ${muted ? "OFF" : "ON"}`;
+      Audio.click();
+    });
+
+    $("#customBtn").addEventListener("click", () => {
+      const v = $("#customInput").value;
+      $("#customInput").value = "";
+      Game.doCustomAction(v);
+      Game.render();
+    });
+
+    $("#customInput").addEventListener("keydown", (e) => {
+      if(e.key === "Enter"){
+        e.preventDefault();
+        $("#customBtn").click();
+      }
+    });
+
+    $("#btnStart").addEventListener("click", () => {
+      const name = ($("#startName").value || "").trim() || "Alex";
+      const fear = $("#startFear").value;
+      showStartOverlay(false);
+      Audio.ensure();
+      Audio.startAmbience();
+      Game.newGame(name, fear);
+    });
+
+    $("#btnStartLoad").addEventListener("click", () => {
+      Audio.ensure();
+      Audio.startAmbience();
+      const ok = Game.load();
+      if(ok) showStartOverlay(false);
+    });
+
+    // keyboard shortcuts for choices
+    window.addEventListener("keydown", (e) => {
+      if($("#startOverlay").style.display !== "none") return;
+      if(e.target && (e.target.tagName === "INPUT" || e.target.tagName === "SELECT" || e.target.tagName === "TEXTAREA")) return;
+      if(e.key === "1" || e.key === "2" || e.key === "3"){
+        const idx = Number(e.key) - 1;
+        const btns = [...document.querySelectorAll(".choiceBtn")];
+        if(btns[idx]) btns[idx].click();
+      }
+    });
+
+    // ---------- Initial boot ----------
+    (function init(){
+      // Ensure UI shows something even before start
+      Game.state = {
+        player:{name:"—", fear:"—"},
+        stats:{health:100, stamina:100, fear:0},
+        time: 23*60+43,
+        location:"—",
+        threat:{distance:8, awareness:2},
+        inv:{ keys:{list:[]}, noteScraps:{count:0}, flashlight:{battery:64,on:false}, lighter:{}, bandage:{}, painkillers:{} },
+        log:[],
+        node:"intro",
+        flags:{}
+      };
+      Game.render();
+      showStartOverlay(true);
+    })();
+
+    // ---------- Story helper actions referenced in nodes ----------
+    Game.actEnterYard = Game.actEnterYard.bind(Game);
+    Game.actReadSign = Game.actReadSign.bind(Game);
+    Game.actPerimeter = Game.actPerimeter.bind(Game);
+    Game.actApproachGates = Game.actApproachGates.bind(Game);
+    Game.actSearchTrunk = Game.actSearchTrunk.bind(Game);
+    Game.actCallSomeone = Game.actCallSomeone.bind(Game);
+    Game.actMainEntrance = Game.actMainEntrance.bind(Game);
+    Game.actServiceDoor = Game.actServiceDoor.bind(Game);
+    Game.actSecurityBooth = Game.actSecurityBooth.bind(Game);
+    Game.actToggleFlashlight = Game.actToggleFlashlight.bind(Game);
+    Game.actReceptionSearch = Game.actReceptionSearch.bind(Game);
+    Game.actToOffices = Game.actToOffices.bind(Game);
+    Game.actRecordsRoom = Game.actRecordsRoom.bind(Game);
+    Game.actSupervisorOffice = Game.actSupervisorOffice.bind(Game);
+    Game.actBasementDoor = Game.actBasementDoor.bind(Game);
+    Game.actFindMap = Game.actFindMap.bind(Game
